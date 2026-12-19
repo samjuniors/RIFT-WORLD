@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rift-game-orchestrator"
+version = "0.1.0"
+description = "Provider-neutral task and approval core for RIFT WORLD game development"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+rift-orchestrator = "rift_orchestrator.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
