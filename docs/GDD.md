@@ -61,8 +61,13 @@ Candidate progression: character/account experience, cosmetic unlocks, achieveme
 
 Do not build the full open world before the combat and multiplayer loop is validated.
 
-## 10. Quality and success measures
+## 10. Reference games and differentiation
+Honor of Kings is a quality reference only, not the target game format. Study it for responsive mobile controls, combat readability, hero/ability clarity, animation and visual-effects polish, competitive balance, team coordination, HUD clarity, matchmaking and progression.
+
+RIFT WORLD remains an original third-person fantasy–sci-fi action game centered on exploration and action combat, with multiplayer arenas and cooperative activities. It is not being redesigned as a 5v5 MOBA. Do not copy Honor of Kings characters, maps, art, UI, lore, names or other protected creative expression. Build original systems and identity.
+
+## 11. Quality and success measures
 Measure crash-free sessions, frame-time stability, input responsiveness, match completion, matchmaking time, latency, reconnect success, repeat play, player satisfaction, progression integrity and cost per active player. Establish numerical targets after selecting devices, backend and test cohort.
 
-## 11. Open questions
+## 12. Open questions
 Engine; backend; hosting; match format; control layout; device tiers; region scale; narrative details; art/animation pipeline; asset licensing; launch geography; monetization; name clearance; accessibility and privacy requirements.
