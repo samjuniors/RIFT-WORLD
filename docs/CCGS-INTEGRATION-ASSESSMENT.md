@@ -3,6 +3,7 @@
 **Status:** Selective adoption candidate; no upstream framework code has been copied or installed.
 **Updated:** 2026-12-23
 **Upstream:** https://github.com/Donchitos/Claude-Code-Game-Studios
+**Audited snapshot:** `abc0de79d6ceb0b5d7aa693945849b3937afbe6a` (release 1.3.0, 2026-11-09); re-audit before adoption.
 **Target:** https://github.com/samjuniors/RIFT-WORLD
 **Engine direction:** Unreal Engine 5.9; Android-first.
 
@@ -27,15 +28,16 @@ Do not create two independent task databases or approval authorities. CCGS agent
 
 ## Upstream repository audit — evidence and limits
 
-The initial upstream inspection recorded the following; re-check the exact upstream commit before adoption:
+The upstream repository was inspected at the pinned snapshot above. The GitHub repository metadata identifies the project licence as MIT, and the snapshot contains the MIT licence file. The snapshot's latest commit is release 1.3.0 (2026-11-09).
 
-- Public repository: Donchitos/Claude-Code-Game-Studios.
-- Declared repository licence: MIT. Retain required copyright and licence notices when reusing code.
-- Upstream describes a large multi-agent studio, specialist roles, skills, hooks and engine-oriented guidance.
-- The configuration and workflow layer uses Python 3. The documented Windows workflow expects Bash via Git for Windows for hook execution; verify the actual installed Git Bash path.
-- Upstream documentation advertises engine routes including Unreal, but this is not a project-specific validation of UE 5.9 C++ compilation, editor automation, Android packaging, multiplayer or mobile performance.
-- Upstream framework tests and advertised agent counts are not evidence that generated 3D assets, animations, VFX, audio or complete game levels are production-ready.
-- The repository README describes user-driven collaboration and write approvals. RIFT should preserve least privilege while defining its own risk tiers.
+- The README now presents a browser-first `/prototype` workflow; studio mode contains the agents, team pipelines and design-document ladder. Do not mistake the browser-first happy path for a ready-made Unreal production pipeline.
+- The pinned tree contains an Unreal specialist agent, Unreal-specific agent briefs, Unreal engine-reference documentation, and Unreal specialist test fixtures for Blueprint, GAS, replication and UMG. This establishes that an Unreal-oriented route exists in the repository snapshot, not that it has passed a RIFT UE 5.9 project build.
+- The README lists Python 3 and Bash as prerequisites for configuration/hooks. On Windows it expects Bash from Git for Windows; verify the actual Git Bash path and hook behavior on the target PC.
+- The README says the engine route is built but has not been tested like the browser prototype workflow. Treat Unreal support as unvalidated until a real UE 5.9 task completes with compile, editor and Android evidence.
+- The repository contains a large specialist roster and skills/hooks, but those counts and framework checks are not evidence that generated 3D assets, animations, VFX, audio or complete game levels are production-ready.
+- The README describes permission modes and write approvals. RIFT must still inspect each hook, script, permission rule and shell command rather than inherit upstream trust assumptions.
+
+Pinning this snapshot makes the assessment reproducible. Re-check the upstream default branch and compare against this SHA before copying or executing any upstream content. The MIT licence applies only to material actually covered by that repository's licence; it does not grant rights to third-party packages, models, assets, plugins, APIs, generated content or other repositories referenced by CCGS.
 
 **Licence boundary:** the upstream MIT licence covers only material actually covered by that repository's licence. It does not grant rights to third-party packages, models, assets, plugins, APIs, generated content or other repositories referenced by CCGS. Audit each separately.
 
