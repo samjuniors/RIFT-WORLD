@@ -43,7 +43,7 @@ This scene becomes the shared visual, animation and performance benchmark for ev
 
 ## Candidate repositories and services
 
-These are candidates, not endorsements or proof of production suitability. Confirm the exact release, code licence, model-weight/checkpoint terms, dependencies and generated-output terms before commercial use.
+Repository licence metadata and licence files were spot-checked on 2026-12-23. These are not legal opinions and do not replace a review of the exact pinned code, dependencies, model weights, checkpoint and output terms. These are candidates, not endorsements or proof of production suitability. Confirm the exact release, code licence, model-weight/checkpoint terms, dependencies and generated-output terms before commercial use.
 
 ### Blender and asset automation
 
@@ -71,40 +71,41 @@ These are candidates, not endorsements or proof of production suitability. Confi
 **TripoSR** — https://github.com/VAST-AI-Research/TripoSR
 
 - Single-image-to-3D reconstruction; useful for quick prop blockouts and visual experiments.
-- Repository/model release is reported as MIT; verify the exact pinned model and dependencies.
+- GitHub reports the repository code licence as MIT. This does not establish the model-weight/checkpoint licence; verify the exact downloaded weights and dependencies separately.
 - Output is not automatically clean topology, production UVs, rigged geometry or a mobile-optimised mesh.
 - Best fit: non-critical static prop prototypes that can be retopologised and retextured.
 
 **TRELLIS / TRELLIS.2** — https://github.com/microsoft/TRELLIS and https://github.com/microsoft/TRELLIS.2
 
 - Research candidates for image-to-3D generation and textured geometry.
-- Check code and model licences separately at the exact pinned version.
+- GitHub identifies both repository code licences as MIT at the time of this review. Model weights/checkpoints are separate: check the exact model card and download terms at the pinned version before any commercial use.
 - Common configurations have high VRAM needs (approximately 16 GB for TRELLIS 1 and 24 GB+ for TRELLIS.2); this PC's RTX 3060 has 4 GB VRAM, so local inference is not a practical default.
 - Consider only a small approved cloud experiment if the user explicitly approves the spend and the terms permit commercial use.
 
 **Stable Fast 3D** — https://github.com/Stability-AI/stable-fast-3d
 
 - Single-image-to-textured/UV-unwrapped GLB candidate.
-- Model access and commercial rights are governed by model-specific terms; verify exact checkpoint eligibility.
+- GitHub currently reports no SPDX licence for the repository. Model access and commercial rights are governed by model-specific terms; verify exact checkpoint eligibility and code terms before use.
 - Test on a simple static prop before evaluating broader use.
 
 **Hunyuan3D-2.1** — https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1
 
 - Shape and texture generation candidate.
-- The Hunyuan Community Licence has commercial-use restrictions. Treat as research-only for RIFT commercial production unless the exact intended use is expressly permitted or separate permission is obtained.
+- The repository uses a custom Hunyuan 3D 2.1 Community Licence rather than an SPDX licence. The published terms exclude the EU, UK and South Korea, and require a separate licence request if the licensee's products/services exceed 1 million monthly active users (per the licence's stated release-date test). Review the full current terms for the actual use, territory and release plan before any commercial use; do not treat this as a generally unrestricted commercial licence.
 
 ### Rigging and animation
 
 **JustRigIt** — https://github.com/SuddleMercury/justrigit
 
 - Candidate local auto-rigging and video motion-capture workflow.
-- Repository licence is AGPL-3.0-or-later; review obligations before modifying, distributing or offering it as a network service.
+- GitHub identifies the repository licence as AGPL-3.0; review obligations before modifying, distributing or offering it as a network service.
 - Test on a non-critical humanoid first. Validate bone orientation, skin weights, deformation, retargeting, foot contact, root motion and weapon interaction.
 - Do not assume its Godot-oriented export paths are directly suitable for Unreal; validate FBX/glTF handoff and skeleton mapping.
 
 **Animato** — https://github.com/otdnnc/Animato
 
 - Experimental text-to-animation approach using generated Blender scripts and baked animation.
+- GitHub currently exposes no repository SPDX licence metadata for this project. Treat code and any model/checkpoint terms as unverified until the exact licence files and weights are inspected; do not adopt for commercial production yet.
 - Inspect current maintenance, code/model terms and script execution safety.
 - Test simple idle or emote loops only. Do not rely on it for combat timing, foot contact, hit reactions or weapon contact until validated.
 
@@ -150,7 +151,7 @@ These are candidates, not endorsements or proof of production suitability. Confi
 **ACE-Step 1.5** — https://github.com/ACE-Step/ACE-Step-1.5
 
 - Candidate for original music sketches, menu themes and variations.
-- Repository and model cards have been reported with permissive terms, but exact checkpoint/weight terms must be checked and retained before commercial shipment.
+- GitHub currently exposes no repository SPDX licence metadata for ACE-Step 1.5. The code, model card and exact checkpoint/weight terms therefore remain unverified here; do not infer commercial rights from reported claims or a model card for a different checkpoint. Retain the exact terms for any candidate version before evaluation for shipment.
 - XL model configurations need substantially more VRAM than this PC provides; use a lightweight approved configuration or an explicitly approved remote service only after cost and rights review.
 - Review outputs for originality, similarity, loop points, mix quality and emotional fit.
 
