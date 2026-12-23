@@ -1,161 +1,171 @@
 # Claude Code Game Studios — RIFT Integration Assessment
 
-**Status:** Proposed integration; no framework code has been copied or installed yet.  
-**Date:** 2026-12-21  
-**Upstream:** https://github.com/Donchitos/Claude-Code-Game-Studios  
+**Status:** Selective adoption candidate; no upstream framework code has been copied or installed.
+**Updated:** 2026-12-23
+**Upstream:** https://github.com/Donchitos/Claude-Code-Game-Studios
 **Target:** https://github.com/samjuniors/RIFT-WORLD
+**Engine direction:** Unreal Engine 5.9; Android-first.
 
 ## Executive decision
 
-Adopt Claude Code Game Studios (CCGS) as the **Claude-native specialist studio layer**, selectively and after a local compatibility/security audit. Do not replace RIFT's product documentation or its provider-neutral orchestration direction, and do not blindly copy the entire upstream repository.
+Use Claude Code Game Studios (CCGS) as a **Claude-native specialist-agent and skills source**, not as RIFT's product authority or cross-provider orchestrator. Adopt only the parts that survive a local source, permission, dependency and Unreal-workflow audit.
 
-Recommended division of responsibility:
+RIFT's engine direction is Unreal Engine 5.9. Earlier Godot recommendations in this assessment are superseded. The Unreal route advertised by upstream is a candidate integration, not proof that CCGS can deliver a production-ready Android game. Validate its actual files, scripts and hooks before enabling it.
 
-- **Notion:** product vision, GDD, decisions, roadmap and approvals.
-- **RIFT-WORLD Git repository:** game implementation, asset provenance, technical docs and test evidence.
-- **CCGS-derived layer:** Claude Code agents, skills, hooks, workflows and engine-specific guidance.
-- **RIFT orchestrator:** provider-neutral task ledger, dependencies, approvals, evidence, cross-agent handoffs and future Claude/Antigravity/Codex adapters.
-- **GPT:** studio-level planning, review and coordination in the ChatGPT workflow; it is not assumed to be a live in-repo agent until a supported integration exists.
-- **Antigravity:** separate implementation/review provider, connected through explicit task packets and Git branches/PRs rather than assumed native CCGS support.
-- **Godot:** current recommended prototype candidate, not yet a locked engine decision.
+### System boundaries
 
-## Upstream repository audit
+- **Notion:** product vision, GDD, decisions, roadmap, approval policy and durable production status.
+- **RIFT-WORLD repository:** Unreal project, source code, assets, provenance, technical docs, test/build evidence and PRs.
+- **RIFT orchestrator:** provider-neutral task IDs, dependencies, approvals, evidence, branch/PR references and handoffs.
+- **CCGS-derived layer:** Claude Code specialist agents, skills, hooks and workflow prompts, selected and adapted for Unreal Engine 5.9.
+- **Claude Code:** primary implementation provider when available; not assumed to be the only provider.
+- **Codex:** additional implementation, debugging and independent review provider when available.
+- **Antigravity:** visual inspection, editor/gameplay QA and isolated implementation/review tasks when available.
+- **ChatGPT:** game/studio direction, architecture, research, task decomposition, review and coordination. It is not assumed to be a live in-repo agent without a verified adapter.
 
-Repository metadata checked on 2026-12-21:
+Do not create two independent task databases or approval authorities. CCGS agents consume a RIFT task packet and return evidence to the RIFT orchestrator.
+
+## Upstream repository audit — evidence and limits
+
+The initial upstream inspection recorded the following; re-check the exact upstream commit before adoption:
 
 - Public repository: Donchitos/Claude-Code-Game-Studios.
-- Default branch: `main`.
-- Declared license: MIT; the checked-in LICENSE grants broad reuse/modification/distribution rights subject to retaining the copyright and license notice. It is provided without warranty.
-- Repository description advertises 49 coordinated agents, 75 workflow skills and a studio coordination system.
-- The checked-in `CLAUDE.md` describes a 49-subagent studio and includes Godot specialist roles for general Godot, GDScript, C#, GDExtension and shaders.
-- The root contains agent, skill, hook, engine, production, design, configuration and test areas.
-- `project.yaml` is the framework configuration source; Python 3 is required for configuration resolution.
-- The README's Windows prerequisites include Bash via Git for Windows. It warns that hooks skip themselves when Bash is unavailable.
-- The README describes the framework as user-driven collaboration with explicit write approvals. This is safer by default but must be reconciled with RIFT's desired high-autonomy workflow through explicit risk tiers and approval gates.
-- The README says the engine routes (Godot, Unity, Unreal) are implemented and pass framework checks, but explicitly says they have not received the same practical validation as the browser-game workflow. Godot suitability for RIFT must therefore be proven in our own prototype.
-- The README's demonstrated end-to-end path is a browser-game prototype. It does not establish that the framework can generate production-ready 3D characters, textures, rigging, terrain, music or voice assets by itself.
+- Declared repository licence: MIT. Retain required copyright and licence notices when reusing code.
+- Upstream describes a large multi-agent studio, specialist roles, skills, hooks and engine-oriented guidance.
+- The configuration and workflow layer uses Python 3. The documented Windows workflow expects Bash via Git for Windows for hook execution; verify the actual installed Git Bash path.
+- Upstream documentation advertises engine routes including Unreal, but this is not a project-specific validation of UE 5.9 C++ compilation, editor automation, Android packaging, multiplayer or mobile performance.
+- Upstream framework tests and advertised agent counts are not evidence that generated 3D assets, animations, VFX, audio or complete game levels are production-ready.
+- The repository README describes user-driven collaboration and write approvals. RIFT should preserve least privilege while defining its own risk tiers.
 
-**Important:** MIT licensing applies to the upstream framework code. It does not grant rights to third-party assets, models, packages, APIs or generated content used by workflows. Audit each dependency and asset separately.
+**Licence boundary:** the upstream MIT licence covers only material actually covered by that repository's licence. It does not grant rights to third-party packages, models, assets, plugins, APIs, generated content or other repositories referenced by CCGS. Audit each separately.
 
 ## Fit for RIFT WORLD
 
-| Area | Fit | Proposed treatment |
+| Capability | Fit | RIFT treatment |
 |---|---|---|
-| Game design, creative direction, production and QA agents | High | Adopt selected roles and tailor their instructions to RIFT's GDD and mobile-first scope. |
-| Godot specialists | High potential | Adopt after validating current Godot version, GDScript conventions, headless import/parse checks and Android export. |
-| Art direction, technical art, level design, asset audit/spec | High | Adopt as workflow/quality roles; these agents specify and validate assets but do not replace actual 3D creation tools. |
-| Audio director and sound designer | Medium-high | Adopt briefs, implementation guidance and review checklists; connect separate licensed audio-generation/editing tools only after evaluation. |
-| Multiplayer/network programming | High | Adapt around server-authoritative combat, latency, reconnect and security requirements in RIFT architecture. |
-| Hooks and permissions | Medium | Review every hook and command before enabling; retain least privilege and human approval for destructive, external, paid or release actions. |
-| Engine setup and templates | Medium | Use the Godot route as a candidate, not as proof of production readiness. Benchmark on the connected PC. |
-| Browser-game prototype workflow | Low for final target | Do not let the browser route redirect the project away from the intended 3D Android game. It may still be useful for throwaway UI/gameplay experiments. |
+| Game director, designer, producer and QA roles | High | Adapt role briefs to RIFT GDD, Android constraints and current milestone. |
+| Unreal Engine specialist guidance | Potentially high | Inspect actual upstream Unreal route; pin and test against UE 5.9 before adoption. |
+| C++ gameplay engineering | High | Use for isolated Unreal modules and tests; require compile/build evidence. |
+| Blueprint and editor workflows | High | Keep designer-facing logic in Blueprints; use editor automation only through reviewed scripts. |
+| Blender/technical art and asset QA | High | Adopt workflow/checklist patterns; use Blender and dedicated asset tools for actual creation. |
+| Multiplayer engineering | High | Adapt to authoritative server design, replication, latency, reconnect and exploit resistance. |
+| Hooks and permissions | Conditional | Audit every hook, shell command, file-write path and network operation before enabling. |
+| Browser-game workflows | Low | Do not allow browser-game templates to redirect the Android 3D production target. |
 
-## Architecture: avoid competing orchestrators
+## Unreal Engine 5.9 integration boundaries
 
-CCGS and the existing RIFT orchestrator overlap in task coordination. We should not run two independent task databases or approval systems.
+### Core implementation standards
 
-Keep the RIFT orchestrator as the cross-provider authority for:
-- task IDs, ownership, dependencies and status;
-- approval requirements and approval records;
-- evidence links, test results and completion criteria;
-- branch/worktree/PR references;
-- handoff packets between GPT, Claude Code and Antigravity;
-- Notion synchronization.
+- **C++:** movement, camera, combat/damage, replication, ability framework, performance-sensitive systems and stable module interfaces.
+- **Blueprints:** encounter setup, interactions, configuration, designer iteration, UI event wiring and content assembly. Avoid duplicating authoritative combat/network rules in multiple places.
+- **Python:** editor-only automation, Blender scripts, import validation, batch asset processing and build/pipeline helpers. Python is not packaged gameplay code.
+- **Animation:** Animation Blueprints, Control Rig, IK Rig/Retargeter and reviewed animation assets.
+- **VFX:** Niagara systems with explicit mobile budgets and readability requirements.
+- **UI/audio:** UMG and Unreal audio/MetaSounds workflows; validate on target Android devices.
+- **Mobile rendering:** benchmark Mobile Forward and Mobile Deferred using the same representative RIFT scene. Do not assume Lumen/Nanite desktop rendering or the Android Desktop Renderer is the shipping baseline.
 
-Use the CCGS-derived layer for:
-- Claude Code specialist agent definitions;
-- domain skills and workflow instructions;
-- Claude-specific hooks and context rules;
-- Godot-specific implementation playbooks;
-- creative, asset, audio and QA checklists.
+Suggested module boundaries are provisional: RIFTCore, RIFTCharacters, RIFTCombat, RIFTAbilities, RIFTOnline, RIFTWorld, RIFTUI and RIFTTools. Create modules only when implementation needs justify them.
 
-A CCGS skill should receive a RIFT task ID and acceptance criteria, then return changed files, evidence and a handoff summary to the RIFT task. CCGS must not independently declare a task approved, release a build or spend money.
+### CCGS agent specialisation
 
-## Proposed adoption scope
+Adapt role instructions rather than blindly copying the upstream roster:
 
-### Phase 0 — local safety and compatibility audit
-1. Clone upstream into a temporary audit directory or a separate worktree; never overwrite the existing RIFT project.
-2. Inspect install/setup scripts, hook registration, permission/deny rules, shell commands, network access, update checks and file-write behavior.
-3. Confirm Python and Git Bash behavior on the actual Windows PC.
-4. Run upstream framework tests in isolation.
-5. Check the Godot engine route and all required engine-specific references.
-6. Record upstream commit SHA and license notice for the adopted snapshot.
+1. **Game Director / Producer:** protects approved scope, milestone and decision register.
+2. **Gameplay Designer:** produces mechanics, encounter and progression briefs with acceptance criteria.
+3. **Unreal C++ Engineer:** owns scoped C++ changes and automation tests.
+4. **Blueprint Engineer:** owns designer-facing logic and content wiring.
+5. **Technical Artist:** owns asset budgets, import standards, materials, LODs and visual consistency.
+6. **Character/Animation Specialist:** owns rig, retarget, locomotion and combat animation review.
+7. **Environment Artist / Level Designer:** owns traversal, modular environment recipes, sightlines and mobile budgets.
+8. **VFX Artist:** owns Niagara effect prototypes, readability and overdraw budgets.
+9. **Audio Designer:** owns licensed/original sound and music briefs, mix and loop validation.
+10. **Multiplayer Engineer:** owns authority, replication, sessions, reconnect and latency tests.
+11. **QA / Performance Engineer:** owns device matrix, frame-time, memory, thermal and regression evidence.
+12. **Security / Release Engineer:** owns dependency/provenance review, packaging and release gates.
 
-### Phase 1 — curated RIFT studio layer
-Adopt only the relevant Godot and cross-discipline roles initially:
-- producer / technical director;
-- creative director / game designer / systems designer;
-- Godot specialist / GDScript specialist / gameplay programmer;
-- level designer / technical artist / art director;
-- character and animation workflow roles where available;
-- audio director / sound designer;
-- network programmer / security engineer;
-- QA lead / QA tester / performance analyst;
-- release manager.
+Provider assignments are dynamic. A task may be executed by Claude Code, Codex, Antigravity or a human depending on availability and task fit.
 
-Bring in only skills needed for the first prototype: brief/GDD, architecture, task/story breakdown, asset specification/provenance, Godot implementation, code review, QA, performance and handoff. Expand only when the first slice demonstrates the need.
+## Provider-neutral task contract
 
-### Phase 2 — RIFT-specific safety and autonomy
-- Keep safe read-only inspection and isolated local edits low-friction.
-- Require approval for deletes, broad refactors, external uploads, paid services/assets, account changes, publishing, releases and production infrastructure.
-- Require PR review and automated checks before merging.
-- Keep secrets out of prompts, logs, assets and Git.
-- Make hooks fail visibly: a skipped hook must never be reported as a passed check.
-- Ensure agent writes stay inside the repo/worktree and designated asset directories.
-- Record provenance, license, source URL, author/tool, generation date and modification history for every external or generated asset.
+Every task packet should include:
 
-### Phase 3 — provider-neutral integration
-- Add a CCGS/Claude task adapter to the RIFT orchestrator.
-- Define a stable task packet: task ID, brief, context links, allowed paths, forbidden actions, acceptance criteria, test commands and approval requirements.
-- Define a result packet: summary, changed paths, commit/branch/PR, tests and logs, screenshots/build artifacts, risks and follow-up tasks.
-- Add an Antigravity adapter using the same packet contract.
-- Preserve provider-specific instructions without allowing provider-specific state to become the source of truth.
+- repository and canonical path;
+- base commit and dedicated branch/worktree;
+- RIFT task ID, owner/provider and dependencies;
+- approved scope and explicit out-of-scope work;
+- allowed file paths and commands;
+- acceptance criteria and required test/build evidence;
+- asset/licence/provenance requirements where relevant;
+- approval category for spending, publishing, destructive or scope-changing actions;
+- required handoff fields: commit, changed files, test/build evidence, blockers, risks and next action.
 
-### Phase 4 — production pipeline extensions
-Only after the Godot prototype is validated, add explicit asset workflows:
-- concept/reference sheet → approved art brief;
-- model acquisition/generation → topology/scale/material checks;
-- rigging/animation → retargeting and in-engine validation;
-- terrain/environment generation → collision, navigation, LOD and mobile performance checks;
-- audio/music → loop, loudness, format, localization and license checks;
-- Godot import → scene validation, dependency scan and Android build check.
+Agents must not share a mutable worktree or concurrently edit the same files. One integration owner reconciles branches, resolves conflicts and runs the final build/tests. An independent reviewer reports findings and does not silently rewrite the implementation.
 
-CCGS is the agent/workflow layer. Blender, Godot, and any chosen asset-generation or audio tools remain separate production tools. Do not describe the framework as an automatic 3D asset or terrain generator.
+## Permissions and safety
 
-## First prototype acceptance gate
+Use explicit risk tiers:
 
-The integration is useful only if it helps deliver a playable, testable RIFT slice. The first proof should include:
-- one third-person character controller and camera;
-- one small test arena/environment;
-- movement, jump, dodge and one basic attack;
-- one enemy or target dummy;
-- one ability with readable VFX and audio placeholder;
-- Android debug export and a recorded device/performance test;
-- repeatable headless validation where supported;
-- a PR with test evidence and a Notion handoff.
+- **Read-only:** inspect files, logs, docs and source; no approval needed.
+- **Scoped local edits:** permitted only inside the task worktree and allowed paths.
+- **Build/test:** allowed when commands and resource use are bounded; no publishing.
+- **External/network changes:** require task-specific permission when they create or modify external resources.
+- **Paid actions:** subscriptions, paid APIs, cloud GPUs, marketplace purchases and metered services require explicit approval.
+- **Destructive actions:** deleting files/branches, resetting databases, force-pushing, changing shared settings or removing resources require explicit approval.
+- **Release/publishing:** requires a human approval record and verified release evidence.
 
-## Existing RIFT work and current status
+Review CCGS hooks and deny rules before enabling. Never assume a third-party agent framework inherits RIFT's approval policy automatically.
 
-- RIFT repo: `samjuniors/RIFT-WORLD`, default branch `main`.
-- Draft PR #1, `Build RIFT Game Orchestrator foundation`, is open and unmerged. Its own description says it is a scaffold: no live Claude/Antigravity/Codex/Gemini adapter is connected and tests/CI validation are pending.
-- Do not merge PR #1 solely because CCGS exists. Review and validate it, then either retain its provider-neutral task/evidence/approval core and integrate CCGS as a specialist layer, or revise the PR if it duplicates CCGS responsibilities.
-- No local PC installation, CCGS setup, Godot project or playable prototype is confirmed complete as of this assessment.
+## Adoption plan
 
-## Immediate next actions
+### Phase 0 — audit only
 
-1. When the Windows development PC is connected, inspect the canonical local RIFT checkout and current branch/PR state before changing files.
-2. Clone CCGS into a separate audit location and pin the exact upstream commit.
-3. Run security, permissions, hooks, dependency and Windows compatibility review.
-4. Run upstream tests and the Godot-specific smoke test; record actual output.
-5. Produce a curated adoption diff on a dedicated branch, not a wholesale copy.
-6. Review RIFT PR #1 against the resulting architecture and update the Notion hub with evidence.
-7. Only then start the first Godot prototype task.
+1. Pin an upstream CCGS commit and retain its licence and provenance.
+2. Inspect install/setup scripts, hook registration, permissions, deny rules, shell commands, network access, update checks and write behavior.
+3. Verify Python, Git Bash and Claude Code compatibility on the connected Windows PC.
+4. Run upstream tests in an isolated clone/worktree.
+5. Inspect the Unreal-specific route for actual UE 5.9 commands, file templates, module conventions and Android assumptions.
+6. Produce a file-by-file adoption list; do not copy the full repository.
 
-## Guardrails / not authorised by this plan
+### Phase 1 — minimal specialist layer
 
-- No upstream fork or public release under the RIFT name without a separate decision.
-- No automatic enabling of all hooks or broad filesystem permissions.
-- No purchases, subscriptions, paid APIs, asset packs, cloud hosting or publishing.
-- No engine lock-in before the comparative Android prototype benchmark.
-- No copying Honor of Kings assets, maps, characters, UI or protected creative expression.
-- No claims that agents, asset generation or PC setup are live until locally installed and tested.
+1. Bring across only the approved generic agents and skills.
+2. Replace Godot-specific instructions with UE 5.9 C++/Blueprint/Python standards.
+3. Add RIFT-specific GDD, art bible, Android constraints and task contract.
+4. Route task status and approvals through RIFT's orchestrator.
+5. Keep external actions and paid tools disabled by default.
+
+### Phase 2 — prove on a small prototype
+
+Validate the workflow on one small task: a third-person character movement/camera change in an Unreal test project. Require a clean branch, compile/test evidence, editor screenshot or capture, reviewer findings and handoff. Only then expand to combat, assets and multiplayer.
+
+## Acceptance gates
+
+CCGS-derived integration is not considered adopted until:
+
+- upstream commit and licence are recorded;
+- install scripts and hooks have been reviewed;
+- Windows prerequisites are verified;
+- CCGS tests pass in isolation;
+- no Godot assumptions remain in the active Unreal task templates;
+- agents can create a scoped branch/worktree and return a complete handoff;
+- approvals cannot be bypassed by agent prompts or hooks;
+- one Unreal 5.9 task completes with compile/test and visual evidence;
+- no paid or external side effects occur without approval.
+
+## Open risks
+
+- The actual CCGS Unreal route may need significant adaptation; advertised support is not evidence of UE 5.9 Android readiness.
+- A large agent roster can create token/tool overhead without improving output. Start with a small active set and expand only when task throughput improves.
+- Hooks and generated shell commands can execute outside intended paths unless constrained and reviewed.
+- Third-party skills, MCP servers, plugins, model weights and generated assets have independent licence/security obligations.
+- RIFT's orchestrator is currently a local deterministic task/evidence core, not a fully autonomous multi-provider execution system. Provider adapters and safe execution bridges remain future work.
+
+## Source references
+
+- CCGS upstream: https://github.com/Donchitos/Claude-Code-Game-Studios
+- Unreal Engine 5.9 release notes: https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes
+- Mobile games: https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-creating-mobile-games
+- Mobile rendering: https://dev.epicgames.com/documentation/unreal-engine/mobile-rendering-and-shading-modes-for-unreal-engine
+- Android device profiles/scalability: https://dev.epicgames.com/documentation/unreal-engine/customizing-device-profiles-and-scalability-in-unreal-engine-projects-for-android
+- Unreal editor scripting: https://dev.epicgames.com/documentation/en-us/unreal-engine/scripting-the-unreal-editor-using-python
+- Unreal Android SDK setup: https://dev.epicgames.com/documentation/unreal-engine/automated-android-sdk-ndk-and-jdk-setup-in-unreal-engine
