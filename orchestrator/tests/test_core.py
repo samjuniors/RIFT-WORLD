@@ -95,6 +95,17 @@ class OrchestratorTests(unittest.TestCase):
         self.assertIsNone(task.approval_granted_by)
         self.assertIsNone(task.approval_granted_at)
 
+    def test_old_approved_task_gets_legacy_audit_metadata(self):
+        old = {
+            "title": "Legacy approval", "role": "release_engineer", "acceptance": ["Read"],
+            "approval_category": "release", "approval_granted": True,
+            "updated_at": "2026-01-02T00:00:00+00:00",
+        }
+        task = Task.from_dict(old)
+        task.validate()
+        self.assertEqual(task.approval_granted_by, "legacy-record")
+        self.assertEqual(task.approval_granted_at, old["updated_at"])
+
     def test_concurrent_threads_do_not_lose_task_additions(self):
         errors = []
         def add(index):
@@ -102,7 +113,7 @@ class OrchestratorTests(unittest.TestCase):
                 self.core.create_task(
                     title=f"Task {index}", role="qa_engineer", acceptance=["Created"]
                 )
-            except Exception as exc:  # surfaced after all workers join
+            except Exception as exc:
                 errors.append(exc)
 
         workers = [threading.Thread(target=add, args=(i,)) for i in range(12)]
@@ -112,6 +123,29 @@ class OrchestratorTests(unittest.TestCase):
             worker.join()
         self.assertEqual(errors, [])
         self.assertEqual(len(self.core.store.list()), 12)
+
+    def test_concurrent_result_updates_do_not_overwrite_each_other(self):
+        task = self.core.create_task(title="Shared task", role="qa_engineer", acceptance=["Recorded"])
+        errors = []
+        def record(index):
+            try:
+                self.core.record_result(
+                    task.task_id,
+                    changed_files=[f"file-{index}.cpp"],
+                    test_evidence=[f"test-{index} passed"],
+                )
+            except Exception as exc:
+                errors.append(exc)
+
+        workers = [threading.Thread(target=record, args=(i,)) for i in range(10)]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join()
+        saved = self.core.store.get(task.task_id)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(saved.changed_files), 10)
+        self.assertEqual(len(saved.test_evidence), 10)
 
 
 if __name__ == "__main__":

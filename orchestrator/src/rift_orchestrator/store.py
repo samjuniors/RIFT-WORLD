@@ -4,17 +4,18 @@ import json
 import os
 import tempfile
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 from .models import Task
 
 
 class TaskStore:
-    """Atomic JSON task store.
+    """Atomic JSON task store for one local orchestrator process.
 
-    Operations are serialized between TaskStore instances in this process. The
-    JSON backend is intended for a single local orchestrator process; use a
-    transactional database before enabling multiple independent writers.
+    The process-wide lock serializes read/modify/write transactions between
+    TaskStore instances in this Python process. It does not coordinate
+    independent processes or machines.
     """
 
     _process_lock = threading.RLock()
@@ -82,3 +83,16 @@ class TaskStore:
                     self._write(tasks)
                     return updated
         raise KeyError(f"Task not found: {updated.task_id}")
+
+    def mutate(self, task_id: str, operation: Callable[[Task], Task]) -> Task:
+        """Apply one read/modify/write operation without an in-process race."""
+        with self._process_lock:
+            tasks = self._read()
+            for index, task in enumerate(tasks):
+                if task.task_id == task_id:
+                    updated = operation(task)
+                    updated.validate()
+                    tasks[index] = updated
+                    self._write(tasks)
+                    return updated
+        raise KeyError(f"Task not found: {task_id}")
