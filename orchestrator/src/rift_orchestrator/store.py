@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 import os
 import tempfile
@@ -109,12 +110,26 @@ class TaskStore:
             self._write(tasks)
         return task
 
+    @staticmethod
+    def _validate_mutation(existing: Task, updated: Task) -> None:
+        if updated.task_id != existing.task_id:
+            raise ValueError("A task mutation cannot change its task ID")
+        if existing.status in {"done", "cancelled"}:
+            raise ValueError("Completed or cancelled tasks are immutable")
+        if existing.approval_granted and (
+            not updated.approval_granted
+            or updated.approval_granted_by != existing.approval_granted_by
+            or updated.approval_granted_at != existing.approval_granted_at
+        ):
+            raise ValueError("Recorded approval audit metadata is immutable")
+
     def update(self, updated: Task) -> Task:
         updated.validate()
         with self._process_lock, self._exclusive_file_lock():
             tasks = self._read()
             for index, task in enumerate(tasks):
                 if task.task_id == updated.task_id:
+                    self._validate_mutation(task, updated)
                     tasks[index] = updated
                     self._write(tasks)
                     return updated
@@ -126,7 +141,9 @@ class TaskStore:
             tasks = self._read()
             for index, task in enumerate(tasks):
                 if task.task_id == task_id:
+                    original = copy.deepcopy(task)
                     updated = operation(task)
+                    self._validate_mutation(original, updated)
                     updated.validate()
                     tasks[index] = updated
                     self._write(tasks)

@@ -54,6 +54,19 @@ class Task:
             raise ValueError("At least one non-empty acceptance criterion is required")
         if self.approval_granted and not (self.approval_granted_by and self.approval_granted_at):
             raise ValueError("Granted approvals require an actor and timestamp")
+        if not self.approval_granted and (
+            self.approval_granted_by is not None or self.approval_granted_at is not None
+        ):
+            raise ValueError("Unapproved tasks cannot contain approval audit metadata")
+        if self.status == "done":
+            if self.approval_category is not None and not self.approval_granted:
+                raise ValueError("Completed gated tasks require recorded human approval")
+            if (
+                not self.result_summary
+                or not self.result_summary.strip()
+                or not any(item.strip() for item in self.test_evidence)
+            ):
+                raise ValueError("Completed tasks require a result summary and non-empty test evidence")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

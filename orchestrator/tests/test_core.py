@@ -19,6 +19,18 @@ def _record_result_in_process(root: str, task_id: str, index: int) -> None:
     )
 
 
+def _mark_done(task: Task) -> Task:
+    task.status = "done"
+    return task
+
+
+def _revoke_approval(task: Task) -> Task:
+    task.approval_granted = False
+    task.approval_granted_by = None
+    task.approval_granted_at = None
+    return task
+
+
 class OrchestratorTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -182,6 +194,42 @@ class OrchestratorTests(unittest.TestCase):
             self.core.record_result(
                 task.task_id, summary="Finished", test_evidence=["  "]
             )
+
+    def test_store_api_cannot_bypass_completion_gate(self):
+        task = self.core.create_task(
+            title="Direct store update", role="qa_engineer", acceptance=["Validated"]
+        )
+        forged = self.core.store.get(task.task_id)
+        forged.status = "done"
+        with self.assertRaisesRegex(ValueError, "result summary"):
+            self.core.store.update(forged)
+        with self.assertRaisesRegex(ValueError, "result summary"):
+            self.core.store.mutate(task.task_id, lambda current: _mark_done(current))
+        with self.assertRaisesRegex(ValueError, "result summary"):
+            self.core.store.add(
+                Task(
+                    title="Forged completed task", role="qa_engineer",
+                    acceptance=["Validated"], status="done",
+                )
+            )
+
+    def test_store_api_cannot_rewrite_approval_audit(self):
+        task = self.core.create_task(
+            title="Approved task", role="release_engineer", acceptance=["Reviewed"],
+            approval_category="release",
+        )
+        approved = self.core.approve(task.task_id, actor="game_director")
+        forged = self.core.store.get(task.task_id)
+        forged.approval_granted_by = "forged_actor"
+        with self.assertRaisesRegex(ValueError, "audit metadata is immutable"):
+            self.core.store.update(forged)
+        with self.assertRaisesRegex(ValueError, "audit metadata is immutable"):
+            self.core.store.mutate(
+                task.task_id, lambda current: _revoke_approval(current)
+            )
+        saved = self.core.store.get(task.task_id)
+        self.assertEqual(saved.approval_granted_by, approved.approval_granted_by)
+        self.assertEqual(saved.approval_granted_at, approved.approval_granted_at)
 
     def test_completed_tasks_cannot_be_rewritten_or_reapproved(self):
         task = self.core.create_task(
