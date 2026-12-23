@@ -1,34 +1,46 @@
 # RIFT GAME ORCHESTRATOR — Foundation Plan
 
-**Implementation status:** v0.1 foundation scaffold committed on an isolated feature branch. It is not yet connected to Claude Code, Codex, Antigravity or Gemini.
+**Implementation status:** v0.1 local orchestration foundation on an isolated feature branch. No live Claude Code, Codex, Antigravity or Gemini provider is connected.
 
 ## Purpose
-A provider-neutral Game Director system that decomposes approved game work, assigns specialist roles, tracks dependencies, requires evidence and gates sensitive actions behind explicit human approval.
 
-## Current implementation
+A provider-neutral Game Director system that decomposes approved game work, assigns specialist roles, tracks dependencies, records results and evidence, and gates sensitive actions behind explicit human approval.
+
+## Current implementation in this branch
+
 - Typed task model with role/provider/status validation.
-- Local JSON task store with atomic replacement.
-- Dependency-aware task readiness.
-- Explicit task state transitions.
-- Human approval flags for scope changes, spending, asset purchases, publishing, production changes and releases.
+- Local JSON task store with unique temporary files and atomic replacement.
+- In-process serialization of store operations.
+- Dependency-aware task readiness and explicit task state transitions.
+- Human approval metadata with actor and timestamp.
+- Result recording for branch, summary, changed files and test evidence.
+- Completion gate requiring a result summary and test evidence.
 - Provider adapter protocol and a safe manual adapter that does not pretend an AI agent ran.
-- CLI and unit tests for core workflow.
+- CLI and unit tests for the core workflow.
+
+## Explicit storage limitation
+
+The JSON store is suitable for one local orchestrator process. Its in-process lock does not coordinate separate processes or machines. Use SQLite transactions or a service before enabling multi-process/multi-user writers. Do not describe this foundation as a distributed task database.
 
 ## Not implemented yet
+
 - Live provider invocation or agent-to-agent messaging.
 - Git branch/worktree automation and PR creation.
 - CI result ingestion.
 - Notion synchronization.
-- Shared multi-user database, locking or remote task service.
-- Godot editor integration or automatic game builds.
+- Shared multi-user database or remote task service.
+- Unreal Editor integration, C++ project scaffolding or automatic Android builds.
 
 ## Next implementation milestones
-1. Run tests and static checks on a local machine; fix issues before merge.
+
+1. Pass CI on Python 3.11–3.13 and review the implementation before merge.
 2. Add task packet export/import with acceptance criteria and evidence.
-3. Add GitHub integration for branch, PR and CI status (read-only first).
+3. Add read-only GitHub integration for branch, PR and CI status.
 4. Add explicit provider adapters one at a time; require user authorization for execution.
 5. Add Notion sync for roadmap, decisions and handoff records.
-6. Add Godot project scaffolding and the M1 third-person controller prototype.
+6. Create the Unreal Engine 5.9 project and prove a blank Android package before gameplay implementation.
+7. Build the first third-person controller/combat prototype and benchmark Android renderers.
 
 ## Operating model
+
 Notion remains the product/design/decision/roadmap source of truth. GitHub remains implementation source of truth. The orchestrator keeps task state and evidence linked to both. A task is not complete merely because an agent says it is complete; acceptance criteria and test evidence are required.

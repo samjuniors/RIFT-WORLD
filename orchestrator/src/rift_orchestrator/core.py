@@ -43,12 +43,41 @@ class Orchestrator:
         task.updated_at = now()
         return self.store.update(task)
 
-    def approve(self, task_id: str) -> Task:
+    def record_result(
+        self,
+        task_id: str,
+        *,
+        summary: str | None = None,
+        branch: str | None = None,
+        changed_files: list[str] | None = None,
+        test_evidence: list[str] | None = None,
+    ) -> Task:
+        task = self.store.get(task_id)
+        if summary is not None:
+            if not summary.strip():
+                raise ValueError("Result summary cannot be empty")
+            task.result_summary = summary
+        if branch is not None:
+            task.branch = branch
+        if changed_files:
+            task.changed_files = list(dict.fromkeys([*task.changed_files, *changed_files]))
+        if test_evidence:
+            task.test_evidence = list(dict.fromkeys([*task.test_evidence, *test_evidence]))
+        if not any((summary, branch, changed_files, test_evidence)):
+            raise ValueError("Provide at least one result field")
+        task.updated_at = now()
+        return self.store.update(task)
+
+    def approve(self, task_id: str, actor: str = "user") -> Task:
         task = self.store.get(task_id)
         if not task.approval_category:
             raise ValueError("This task does not require a special approval")
+        if not actor.strip():
+            raise ValueError("Approval actor cannot be empty")
         task.approval_granted = True
-        task.updated_at = now()
+        task.approval_granted_by = actor
+        task.approval_granted_at = now()
+        task.updated_at = task.approval_granted_at
         return self.store.update(task)
 
     def authorize_sensitive_action(self, task_id: str) -> bool:

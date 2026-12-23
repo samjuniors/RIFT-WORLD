@@ -7,6 +7,10 @@ from .core import Orchestrator
 from .models import PROVIDERS, ROLES
 
 
+def _print(value) -> None:
+    print(json.dumps(value, indent=2))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="rift-orchestrator")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -18,6 +22,7 @@ def main() -> None:
     create.add_argument("--description", default="")
     create.add_argument("--provider", choices=sorted(PROVIDERS), default="manual")
     create.add_argument("--approval-category", default=None)
+    create.add_argument("--dependency", action="append", default=[])
 
     sub.add_parser("list", help="List tasks")
     show = sub.add_parser("show", help="Show a task")
@@ -29,6 +34,14 @@ def main() -> None:
 
     approve = sub.add_parser("approve", help="Record human approval")
     approve.add_argument("task_id")
+    approve.add_argument("--by", default="user", help="Human approver identifier")
+
+    record = sub.add_parser("record", help="Record task result and validation evidence")
+    record.add_argument("task_id")
+    record.add_argument("--summary")
+    record.add_argument("--branch")
+    record.add_argument("--file", action="append", default=[])
+    record.add_argument("--test-evidence", action="append", default=[])
 
     args = parser.parse_args()
     orchestrator = Orchestrator()
@@ -37,17 +50,25 @@ def main() -> None:
         task = orchestrator.create_task(
             title=args.title, role=args.role, acceptance=args.acceptance,
             description=args.description, provider=args.provider,
-            approval_category=args.approval_category,
+            approval_category=args.approval_category, dependencies=args.dependency,
         )
-        print(json.dumps(task.to_dict(), indent=2))
+        _print(task.to_dict())
     elif args.command == "list":
-        print(json.dumps([t.to_dict() for t in orchestrator.store.list()], indent=2))
+        _print([task.to_dict() for task in orchestrator.store.list()])
     elif args.command == "show":
-        print(json.dumps(orchestrator.store.get(args.task_id).to_dict(), indent=2))
+        _print(orchestrator.store.get(args.task_id).to_dict())
     elif args.command == "transition":
-        print(json.dumps(orchestrator.transition(args.task_id, args.status).to_dict(), indent=2))
+        _print(orchestrator.transition(args.task_id, args.status).to_dict())
     elif args.command == "approve":
-        print(json.dumps(orchestrator.approve(args.task_id).to_dict(), indent=2))
+        _print(orchestrator.approve(args.task_id, actor=args.by).to_dict())
+    elif args.command == "record":
+        _print(orchestrator.record_result(
+            args.task_id,
+            summary=args.summary,
+            branch=args.branch,
+            changed_files=args.file,
+            test_evidence=args.test_evidence,
+        ).to_dict())
 
 
 if __name__ == "__main__":

@@ -2,12 +2,23 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
+import threading
 from pathlib import Path
 
 from .models import Task
 
 
 class TaskStore:
+    """Atomic JSON task store.
+
+    Operations are serialized between TaskStore instances in this process. The
+    JSON backend is intended for a single local orchestrator process; use a
+    transactional database before enabling multiple independent writers.
+    """
+
+    _process_lock = threading.RLock()
+
     def __init__(self, root: Path | None = None):
         self.root = root or Path(os.environ.get("RIFT_ORCHESTRATOR_HOME", ".rift"))
         self.path = self.root / "tasks.json"
@@ -20,32 +31,54 @@ class TaskStore:
 
     def _write(self, tasks: list[Task]) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
-        temp = self.path.with_suffix(".json.tmp")
-        temp.write_text(json.dumps([t.to_dict() for t in tasks], indent=2), encoding="utf-8")
-        temp.replace(self.path)
+        temp_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=self.root,
+                prefix=".tasks-",
+                suffix=".tmp",
+                delete=False,
+            ) as handle:
+                temp_path = Path(handle.name)
+                json.dump([task.to_dict() for task in tasks], handle, indent=2)
+                handle.write("\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temp_path, self.path)
+        finally:
+            if temp_path is not None and temp_path.exists():
+                temp_path.unlink()
 
     def list(self) -> list[Task]:
-        return self._read()
+        with self._process_lock:
+            return self._read()
 
     def get(self, task_id: str) -> Task:
-        for task in self._read():
-            if task.task_id == task_id:
-                return task
+        with self._process_lock:
+            for task in self._read():
+                if task.task_id == task_id:
+                    return task
         raise KeyError(f"Task not found: {task_id}")
 
     def add(self, task: Task) -> Task:
         task.validate()
-        tasks = self._read()
-        tasks.append(task)
-        self._write(tasks)
+        with self._process_lock:
+            tasks = self._read()
+            if any(existing.task_id == task.task_id for existing in tasks):
+                raise ValueError(f"Task already exists: {task.task_id}")
+            tasks.append(task)
+            self._write(tasks)
         return task
 
     def update(self, updated: Task) -> Task:
         updated.validate()
-        tasks = self._read()
-        for index, task in enumerate(tasks):
-            if task.task_id == updated.task_id:
-                tasks[index] = updated
-                self._write(tasks)
-                return updated
+        with self._process_lock:
+            tasks = self._read()
+            for index, task in enumerate(tasks):
+                if task.task_id == updated.task_id:
+                    tasks[index] = updated
+                    self._write(tasks)
+                    return updated
         raise KeyError(f"Task not found: {updated.task_id}")

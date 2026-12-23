@@ -36,6 +36,8 @@ class Task:
     changed_files: list[str] = field(default_factory=list)
     test_evidence: list[str] = field(default_factory=list)
     approval_granted: bool = False
+    approval_granted_by: str | None = None
+    approval_granted_at: str | None = None
 
     def validate(self) -> None:
         if not self.title.strip():
@@ -50,10 +52,17 @@ class Task:
             raise ValueError(f"Unknown approval category: {self.approval_category}")
         if not self.acceptance:
             raise ValueError("At least one acceptance criterion is required")
+        if self.approval_granted and not (self.approval_granted_by and self.approval_granted_at):
+            raise ValueError("Granted approvals require an actor and timestamp")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Task":
-        return cls(**data)
+        # Preserve compatibility with task files written before approval audit fields existed.
+        legacy = dict(data)
+        if legacy.get("approval_granted"):
+            legacy.setdefault("approval_granted_by", "legacy-record")
+            legacy.setdefault("approval_granted_at", legacy.get("updated_at") or legacy.get("created_at") or now())
+        return cls(**legacy)
