@@ -1,4 +1,5 @@
 import json
+import multiprocessing
 import tempfile
 import threading
 import unittest
@@ -7,6 +8,15 @@ from pathlib import Path
 from rift_orchestrator.core import Orchestrator
 from rift_orchestrator.models import Task
 from rift_orchestrator.store import TaskStore
+
+
+def _record_result_in_process(root: str, task_id: str, index: int) -> None:
+    core = Orchestrator(TaskStore(Path(root)))
+    core.record_result(
+        task_id,
+        changed_files=[f"process-{index}.cpp"],
+        test_evidence=[f"process-{index} passed"],
+    )
 
 
 class OrchestratorTests(unittest.TestCase):
@@ -146,6 +156,117 @@ class OrchestratorTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(len(saved.changed_files), 10)
         self.assertEqual(len(saved.test_evidence), 10)
+
+
+    def test_approval_is_required_before_completion(self):
+        task = self.core.create_task(
+            title="Publish build", role="release_engineer", acceptance=["Build verified"],
+            approval_category="release",
+        )
+        self.core.transition(task.task_id, "ready")
+        self.core.transition(task.task_id, "in_progress")
+        self.core.record_result(
+            task.task_id, summary="Build verified", test_evidence=["Package smoke test passed"]
+        )
+        self.core.transition(task.task_id, "review")
+        with self.assertRaisesRegex(ValueError, "human approval"):
+            self.core.transition(task.task_id, "done")
+        self.core.approve(task.task_id, actor="game_director")
+        self.core.transition(task.task_id, "done")
+
+    def test_blank_acceptance_and_test_evidence_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "non-empty acceptance"):
+            self.core.create_task(title="Bad", role="qa_engineer", acceptance=["  "])
+        task = self.core.create_task(title="Evidence", role="qa_engineer", acceptance=["Pass"])
+        with self.assertRaisesRegex(ValueError, "cannot be empty"):
+            self.core.record_result(
+                task.task_id, summary="Finished", test_evidence=["  "]
+            )
+
+    def test_completed_tasks_cannot_be_rewritten_or_reapproved(self):
+        task = self.core.create_task(
+            title="Release", role="release_engineer", acceptance=["Released"],
+            approval_category="release",
+        )
+        self.core.approve(task.task_id, actor="game_director")
+        self.core.transition(task.task_id, "ready")
+        self.core.transition(task.task_id, "in_progress")
+        self.core.record_result(task.task_id, summary="Released", test_evidence=["Release verified"])
+        self.core.transition(task.task_id, "review")
+        self.core.transition(task.task_id, "done")
+        with self.assertRaisesRegex(ValueError, "Cannot modify results"):
+            self.core.record_result(task.task_id, summary="Changed after completion")
+        with self.assertRaisesRegex(ValueError, "completed or cancelled"):
+            self.core.approve(task.task_id, actor="another_director")
+
+    def test_reapproval_is_rejected_without_overwriting_audit_record(self):
+        task = self.core.create_task(
+            title="Paid asset", role="world_artist", acceptance=["Licence checked"],
+            approval_category="asset_purchase",
+        )
+        approved = self.core.approve(task.task_id, actor="game_director")
+        with self.assertRaisesRegex(ValueError, "already been recorded"):
+            self.core.approve(task.task_id, actor="different_actor")
+        saved = self.core.store.get(task.task_id)
+        self.assertEqual(saved.approval_granted_by, approved.approval_granted_by)
+        self.assertEqual(saved.approval_granted_at, approved.approval_granted_at)
+
+    def test_cancelled_dependency_reports_recovery_path(self):
+        dependency = self.core.create_task(
+            title="Cancelled prerequisite", role="game_designer", acceptance=["Designed"]
+        )
+        dependent = self.core.create_task(
+            title="Dependent work", role="gameplay_engineer", acceptance=["Implemented"],
+            dependencies=[dependency.task_id],
+        )
+        self.core.transition(dependency.task_id, "cancelled")
+        with self.assertRaisesRegex(ValueError, "Dependency was cancelled"):
+            self.core.transition(dependent.task_id, "ready")
+
+    def test_cancelled_task_cannot_authorize_sensitive_actions(self):
+        task = self.core.create_task(
+            title="Cancelled release", role="release_engineer", acceptance=["Released"]
+        )
+        self.core.transition(task.task_id, "cancelled")
+        self.assertFalse(self.core.authorize_sensitive_action(task.task_id))
+
+    def test_completed_dependency_unblocks_dependent(self):
+        dependency = self.core.create_task(
+            title="Design rules", role="game_designer", acceptance=["Rules approved"]
+        )
+        dependent = self.core.create_task(
+            title="Implement rules", role="gameplay_engineer", acceptance=["Implemented"],
+            dependencies=[dependency.task_id],
+        )
+        self.core.transition(dependency.task_id, "ready")
+        self.core.transition(dependency.task_id, "in_progress")
+        self.core.record_result(
+            dependency.task_id, summary="Rules approved", test_evidence=["Design review passed"]
+        )
+        self.core.transition(dependency.task_id, "review")
+        self.core.transition(dependency.task_id, "done")
+        self.assertEqual(self.core.transition(dependent.task_id, "ready").status, "ready")
+
+    def test_concurrent_processes_do_not_lose_result_updates(self):
+        task = self.core.create_task(title="Multi-process", role="qa_engineer", acceptance=["Recorded"])
+        workers = [
+            multiprocessing.Process(
+                target=_record_result_in_process, args=(self.tmp.name, task.task_id, index)
+            )
+            for index in range(6)
+        ]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join(timeout=20)
+        for worker in workers:
+            if worker.is_alive():
+                worker.terminate()
+                worker.join()
+            self.assertEqual(worker.exitcode, 0)
+        saved = self.core.store.get(task.task_id)
+        self.assertEqual(len(saved.changed_files), 6)
+        self.assertEqual(len(saved.test_evidence), 6)
 
 
 if __name__ == "__main__":

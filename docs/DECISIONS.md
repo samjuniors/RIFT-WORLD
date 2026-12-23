@@ -5,6 +5,7 @@ Record material product and technical decisions here. Keep this log synchronized
 ## Accepted direction (initial creative baseline)
 - Android-first commercial multiplayer action game.
 - Stylized cinematic 3D.
+- Unreal Engine 5.9 selected for initial development; Android renderer and minimum device targets remain benchmark-gated.
 - Third-person follow camera.
 - Fantasy + futuristic universe.
 - Weapons, magic and special powers.
@@ -15,8 +16,7 @@ Record material product and technical decisions here. Keep this log synchronized
 
 ## Proposed, not yet decided
 - Working title RIFT WORLD; no trademark/domain clearance performed.
-- Godot 4 vs Unity.
-- Nakama vs alternative backend.
+- Multiplayer/backend choice (Nakama vs alternatives).
 - 3v3 as initial competitive format.
 - Character archetypes and region names in the GDD.
 - Monetization details and launch geography.

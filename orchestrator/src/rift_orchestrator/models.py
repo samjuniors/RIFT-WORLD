@@ -48,10 +48,10 @@ class Task:
             raise ValueError(f"Unknown provider: {self.provider}")
         if self.status not in STATUSES:
             raise ValueError(f"Unknown status: {self.status}")
-        if self.approval_category and self.approval_category not in APPROVAL_CATEGORIES:
+        if self.approval_category is not None and self.approval_category not in APPROVAL_CATEGORIES:
             raise ValueError(f"Unknown approval category: {self.approval_category}")
-        if not self.acceptance:
-            raise ValueError("At least one acceptance criterion is required")
+        if not self.acceptance or any(not item.strip() for item in self.acceptance):
+            raise ValueError("At least one non-empty acceptance criterion is required")
         if self.approval_granted and not (self.approval_granted_by and self.approval_granted_at):
             raise ValueError("Granted approvals require an actor and timestamp")
 

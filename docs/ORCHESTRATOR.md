@@ -9,18 +9,18 @@ A provider-neutral Game Director system that decomposes approved game work, assi
 ## Current implementation in this branch
 
 - Typed task model with role/provider/status validation.
-- Local JSON task store with unique temporary files and atomic replacement.
-- In-process serialization of store operations.
+- Local JSON task store with unique temporary files, atomic replacement and OS-level file locking.
+- Thread and multi-process serialization for concurrent local CLI commands.
 - Dependency-aware task readiness and explicit task state transitions.
 - Human approval metadata with actor and timestamp.
 - Result recording for branch, summary, changed files and test evidence.
-- Completion gate requiring a result summary and test evidence.
+- Completion gate requiring a non-empty result summary, non-empty test evidence and recorded human approval for gated tasks.
 - Provider adapter protocol and a safe manual adapter that does not pretend an AI agent ran.
 - CLI and unit tests for the core workflow.
 
 ## Explicit storage limitation
 
-The JSON store is suitable for one local orchestrator process. Its in-process lock does not coordinate separate processes or machines. Use SQLite transactions or a service before enabling multi-process/multi-user writers. Do not describe this foundation as a distributed task database.
+The JSON store coordinates threads and independent CLI processes on one local machine using an OS lock file. It is not safe for network-shared directories, multi-user remote writers or multiple machines. Use SQLite transactions or a service before enabling those deployment modes. Do not describe this foundation as a distributed task database.
 
 ## Not implemented yet
 

@@ -49,7 +49,7 @@ rift-orchestrator transition TASK_ID review
 rift-orchestrator transition TASK_ID done
 ```
 
-A task cannot move to `done` without a result summary and test evidence. Use `approve TASK_ID --by "game_director"` to record a human approval for a gated task. Approval is metadata; it does not execute the external action.
+A task cannot move to `done` without a non-empty result summary and test evidence. Tasks with an approval category also require a recorded human approval before completion. Use `approve TASK_ID --by "game_director"` to record that approval. Approval is an auditable gate; it does not execute the external action.
 
 ## Provider strategy
 
@@ -63,7 +63,7 @@ The orchestrator may prepare task packets and collect evidence without provider 
 
 ## Storage and concurrency
 
-The current JSON store uses unique temporary files, flush/fsync and atomic replacement. Operations are serialized between store instances in the same Python process. It is a **single-process local store**, not a multi-user or cross-process database. Do not run multiple independent orchestrator processes against the same state directory. Move to SQLite transactions or a service before enabling concurrent multi-process or multi-user writes.
+The current JSON store uses unique temporary files, flush/fsync, atomic replacement, a process-wide thread lock and an OS-level lock file. It supports concurrent CLI processes on one local machine and shared state directory. It is **not** a multi-user or distributed database; move to SQLite transactions or a service before enabling network-shared or multi-machine writers.
 
 ## Safety rules
 

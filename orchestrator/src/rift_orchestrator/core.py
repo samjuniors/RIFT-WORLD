@@ -35,10 +35,22 @@ class Orchestrator:
                 raise ValueError(f"Invalid transition: {task.status} -> {status}")
             if status == "ready":
                 for dependency in task.dependencies:
-                    if self.store.get(dependency).status != "done":
+                    dependency_status = self.store.get(dependency).status
+                    if dependency_status == "cancelled":
+                        raise ValueError(
+                            f"Dependency was cancelled; revise this task's dependencies: {dependency}"
+                        )
+                    if dependency_status != "done":
                         raise ValueError(f"Dependency is not complete: {dependency}")
-            if status == "done" and (not task.result_summary or not task.test_evidence):
-                raise ValueError("Completion requires a result summary and test evidence")
+            if status == "done":
+                if task.approval_category is not None and not task.approval_granted:
+                    raise ValueError("Completion requires the recorded human approval")
+                if (
+                    not task.result_summary
+                    or not task.result_summary.strip()
+                    or not any(item.strip() for item in task.test_evidence)
+                ):
+                    raise ValueError("Completion requires a result summary and non-empty test evidence")
             task.status = status
             task.updated_at = now()
             return task
@@ -57,7 +69,14 @@ class Orchestrator:
         if not any((summary, branch, changed_files, test_evidence)):
             raise ValueError("Provide at least one result field")
 
+        if changed_files is not None and any(not item.strip() for item in changed_files):
+            raise ValueError("Changed file paths cannot be empty")
+        if test_evidence is not None and any(not item.strip() for item in test_evidence):
+            raise ValueError("Test evidence entries cannot be empty")
+
         def apply(task: Task) -> Task:
+            if task.status in {"done", "cancelled"}:
+                raise ValueError("Cannot modify results on a completed or cancelled task")
             if summary is not None:
                 if not summary.strip():
                     raise ValueError("Result summary cannot be empty")
@@ -73,13 +92,18 @@ class Orchestrator:
 
         return self.store.mutate(task_id, apply)
 
-    def approve(self, task_id: str, actor: str = "user") -> Task:
-        if not actor.strip():
+    def approve(self, task_id: str, actor: str) -> Task:
+        actor = actor.strip()
+        if not actor:
             raise ValueError("Approval actor cannot be empty")
 
         def apply(task: Task) -> Task:
-            if not task.approval_category:
+            if task.status in {"done", "cancelled"}:
+                raise ValueError("Cannot approve a completed or cancelled task")
+            if task.approval_category is None:
                 raise ValueError("This task does not require a special approval")
+            if task.approval_granted:
+                raise ValueError("Approval has already been recorded")
             task.approval_granted = True
             task.approval_granted_by = actor
             task.approval_granted_at = now()
@@ -90,4 +114,6 @@ class Orchestrator:
 
     def authorize_sensitive_action(self, task_id: str) -> bool:
         task = self.store.get(task_id)
-        return not task.approval_category or task.approval_granted
+        if task.status in {"done", "cancelled"}:
+            return False
+        return task.approval_category is None or task.approval_granted
