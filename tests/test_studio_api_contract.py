@@ -25,7 +25,7 @@ class StudioApiContractTests(unittest.TestCase):
         self.db.close()
 
     def test_routes_and_auth_boundaries_exist(self):
-        for route in ("/api/health", "/api/tasks", "/api/tasks/review", "/api/audit", "/api/workers", "/api/workers/enroll",
+        for route in ("/", "/api/health", "/api/tasks", "/api/tasks/review", "/api/audit", "/api/workers", "/api/workers/enroll",
                       "/api/workers/revoke", "/api/workers/heartbeat",
                       "/api/workers/claim", "/api/workers/complete"):
             self.assertIn(route, WORKER)
@@ -81,6 +81,8 @@ class StudioApiContractTests(unittest.TestCase):
         self.assertIn("globalAudit", WORKER)
         self.assertIn("task.approved", WORKER)
         self.assertIn("task.rejected", WORKER)
+        self.assertIn("result_evidence,review_notes", WORKER)
+        self.assertIn("DASHBOARD_HTML", WORKER)
         self.assertIn("review_notes TEXT", MIGRATIONS[0].read_text(encoding="utf-8"))
         self.assertIn("worker.enrolled", WORKER)
         self.assertIn("worker.revoked", WORKER)
