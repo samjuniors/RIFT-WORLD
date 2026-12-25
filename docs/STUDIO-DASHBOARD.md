@@ -1,43 +1,33 @@
-# RIFT WORLD Studio dashboard — MVP foundation
+# RIFT WORLD Studio dashboard
 
-**Status:** UI prototype committed on an isolated feature branch. It is not deployed, authenticated, connected to a database, or wired to live agents.
+**Status:** live dashboard source integrated with the same-origin Worker API. Deployment and authenticated browser validation are separate release gates.
 
-## Product boundary
-The Studio is the Founder-facing control plane. It should show tasks, departments, provider availability, review evidence, approval gates, GitHub/Notion references, and the local Unreal worker's heartbeat. Cloud research/planning can continue while the PC is offline; local Unreal integration and Android packaging require the paired PC.
+## Access
+- Private hostname: https://rift-studio.samjuniors.com
+- Cloudflare Access application: RIFT WORLD Studio
+- Founder-only allow policy is configured for the Founder login.
+- The Worker independently checks the verified Access identity and exact application audience.
+- Do not expose the Worker on an unprotected workers.dev hostname.
 
-## Architecture decision (implementation proposal)
-- **Frontend:** static responsive web app; current MVP is dependency-free HTML/CSS/JS for fast review and low maintenance.
-- **Cloud API:** Cloudflare Worker (TypeScript) after an explicit deployment gate.
-- **Persistence:** dedicated Cloudflare D1 database for tasks, task events, approvals, worker registrations and execution leases. Never reuse the existing Aro Cloudflare Worker or its D1 database.
-- **Queue:** start with database-backed durable task leases/claiming and idempotent events; add Cloudflare Queues/Workflows only when throughput or retry requirements justify them.
-- **Local worker:** outbound HTTPS polling/long-poll with device-scoped revocable credential, heartbeat, capability declaration and signed execution receipts. No inbound port opening or public PC endpoint.
-- **Auth:** Founder identity and worker identity are separate. Require authenticated dashboard sessions and role checks; worker credentials must be scoped, revocable, rotated, stored outside repo and never sent to model prompts.
-- **Providers:** adapters for Claude Code, Codex and Antigravity are separate executors. Do not imply a provider is connected until a real invocation returns a verifiable execution record.
+## Dashboard capabilities
+- Persistent task creation and listing through D1.
+- Review queue with Founder approve/reject actions.
+- Worker enrollment with a one-time credential, inventory and revocation.
+- Recent audit events.
+- Same-origin requests; no browser-stored admin API token.
+- Worker credentials are separate from Founder Access identity.
 
-## Current UI scope
-- Overview, task board, approval centre and department views.
-- Responsive desktop/mobile navigation.
-- Session-only demo task creation and filtering.
-- Explicit “demo / no live agents” state; approvals are blocked in this prototype.
-- No secrets, external calls, live task writes, provider invocation or deployments.
+## Current execution boundary
+The dashboard is a control plane, not an autonomous execution runtime. No Claude Code, Codex, Antigravity or local Unreal worker adapter is connected yet. A worker can enroll, heartbeat, claim tasks, submit evidence and fail/release a task. It cannot approve, merge, publish or deploy. The local Unreal worker remains a later, separately paired milestone.
 
-## Security and approval invariants
-1. All task mutations are authenticated and audited.
-2. Only the Founder can approve budget, paid services, publishing, release, production-data changes, destructive operations and merges to main.
-3. Approved scope is immutable; changed scope requires a new approval.
-4. Agents run in isolated worktrees/branches and cannot access secrets.
-5. The local worker accepts only scoped tasks, checks out approved refs, emits evidence, and never merges or publishes.
-6. Reconnection is idempotent: worker heartbeat and job claims use unique IDs/leases; expired leases can be safely reclaimed.
-7. GitHub is implementation truth; Notion is product/design/decision truth; Studio is operational status/evidence index.
+## Test
+1. Sign in through Cloudflare Access using the allowlisted Founder identity.
+2. Create a task and confirm it persists after refresh.
+3. Enroll a worker and store its one-time token in a secure local secret store.
+4. Verify worker inventory and revoke behavior.
+5. With a worker client, heartbeat, claim a task, submit evidence and verify it enters Review.
+6. Approve or reject the submission and verify the audit event.
+7. Verify a non-allowlisted identity is denied by Access.
 
-## Existing account/resource audit
-A Cloudflare account is connected. It already contains an unrelated `aro-cloud-gateway` Worker and `aro-cloud-gateway` D1 database. **Do not modify, reuse, bind, deploy into, or delete either resource for RIFT WORLD.** No RIFT-specific cloud resource has been created. A dedicated isolated RIFT resource and its cost/limits must be reviewed before provisioning.
-
-## Remaining gates
-- Independent review and merge sequence for orchestrator PR #1 and stacked PR #6.
-- Confirm identity/auth approach and account resource isolation.
-- Implement Worker API and D1 migrations; add tests for atomic claim/lease, approval authorization, replay/idempotency and revocation.
-- Wire UI to API and replace session-only demo state.
-- Implement local worker pairing and secure credential storage.
-- Add provider adapters only after explicit connection/permission review.
-- Deploy only after a separate explicit approval; no paid service or new subscription without approval.
+## Safety
+No ComfyUI, paid provider execution, provider secrets, local shell execution, Git merges or release publication are part of this MVP.
