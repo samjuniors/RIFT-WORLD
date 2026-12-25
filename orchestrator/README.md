@@ -45,6 +45,8 @@ Set `RIFT_ORCHESTRATOR_HOME` to choose the state directory. Default: `.rift/` in
 
 ```bash
 rift-orchestrator record TASK_ID --summary "Controller implemented" --branch "feat/controller" --file "Source/Rift/Controller.cpp" --test-evidence "Unreal automation: 12 passed"
+rift-orchestrator transition TASK_ID ready
+rift-orchestrator transition TASK_ID in_progress
 rift-orchestrator transition TASK_ID review
 rift-orchestrator transition TASK_ID done
 ```
@@ -63,7 +65,7 @@ The orchestrator may prepare task packets and collect evidence without provider 
 
 ## Storage and concurrency
 
-The current JSON store uses unique temporary files, flush/fsync, atomic replacement, a process-wide thread lock and an OS-level lock file. It supports concurrent CLI processes on one local machine and shared state directory. It is **not** a multi-user or distributed database; move to SQLite transactions or a service before enabling network-shared or multi-machine writers.
+The current JSON store uses unique temporary files, flush/fsync, atomic replacement, process and OS file locks for reads and writes, optimistic task versions, immutable approval scope and result-review fingerprints. It supports concurrent CLI processes on one local machine. It is **not** a multi-user or distributed database; move to a service-backed database before enabling multi-machine writers. Approval actor/timestamp fields are audit metadata, not identity authentication against a malicious local user.
 
 ## Safety rules
 

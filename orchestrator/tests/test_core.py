@@ -221,9 +221,9 @@ class OrchestratorTests(unittest.TestCase):
         approved = self.core.approve(task.task_id, actor="game_director")
         forged = self.core.store.get(task.task_id)
         forged.approval_granted_by = "forged_actor"
-        with self.assertRaisesRegex(ValueError, "audit metadata is immutable"):
+        with self.assertRaisesRegex(ValueError, "explicit approval operation"):
             self.core.store.update(forged)
-        with self.assertRaisesRegex(ValueError, "audit metadata is immutable"):
+        with self.assertRaisesRegex(ValueError, "explicit approval operation"):
             self.core.store.mutate(
                 task.task_id, lambda current: _revoke_approval(current)
             )
@@ -315,6 +315,62 @@ class OrchestratorTests(unittest.TestCase):
         saved = self.core.store.get(task.task_id)
         self.assertEqual(len(saved.changed_files), 6)
         self.assertEqual(len(saved.test_evidence), 6)
+
+
+    def test_approval_cannot_be_forged_through_add_or_generic_mutation(self):
+        forged = Task(title="Forged", role="release_engineer", acceptance=["Pass"],
+                      approval_category="release", approval_granted=True,
+                      approval_granted_by="actor", approval_granted_at="timestamp")
+        forged.approval_scope_digest = forged.approval_scope_fingerprint()
+        with self.assertRaisesRegex(ValueError, "explicit approval operation"):
+            self.core.store.add(forged)
+        task = self.core.create_task(title="Gate", role="release_engineer",
+                                     acceptance=["Pass"], approval_category="release")
+        changed = self.core.store.get(task.task_id)
+        changed.approval_granted = True
+        changed.approval_granted_by = "actor"
+        changed.approval_granted_at = "timestamp"
+        changed.approval_scope_digest = changed.approval_scope_fingerprint()
+        with self.assertRaisesRegex(ValueError, "explicit approval operation"):
+            self.core.store.update(changed)
+
+    def test_approval_scope_cannot_change_after_grant(self):
+        task = self.core.create_task(title="Release", role="release_engineer",
+                                     acceptance=["Build A"], approval_category="release")
+        self.core.approve(task.task_id, actor="founder")
+        changed = self.core.store.get(task.task_id)
+        changed.acceptance = ["Different build"]
+        with self.assertRaisesRegex(ValueError, "Approved task scope is immutable"):
+            self.core.store.update(changed)
+
+    def test_stale_update_is_rejected_without_losing_new_evidence(self):
+        task = self.core.create_task(title="Concurrent", role="qa_engineer", acceptance=["Pass"])
+        stale = self.core.store.get(task.task_id)
+        self.core.record_result(task.task_id, test_evidence=["fresh test passed"])
+        stale.description = "stale writer"
+        with self.assertRaisesRegex(ValueError, "Stale task version"):
+            self.core.store.update(stale)
+        self.assertEqual(self.core.store.get(task.task_id).test_evidence, ["fresh test passed"])
+
+    def test_result_cannot_change_while_under_review(self):
+        task = self.core.create_task(title="Review", role="qa_engineer", acceptance=["Pass"])
+        self.core.transition(task.task_id, "ready")
+        self.core.transition(task.task_id, "in_progress")
+        self.core.record_result(task.task_id, summary="v1", test_evidence=["tests passed"])
+        self.core.transition(task.task_id, "review")
+        with self.assertRaisesRegex(ValueError, "in_progress"):
+            self.core.record_result(task.task_id, summary="v2")
+        self.core.transition(task.task_id, "done")
+        self.assertEqual(self.core.store.get(task.task_id).result_summary, "v1")
+
+    def test_self_dependency_and_blank_approval_audit_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "cannot depend on itself"):
+            Task(title="Loop", role="game_designer", acceptance=["Pass"],
+                 task_id="same", dependencies=["same"]).validate()
+        with self.assertRaisesRegex(ValueError, "non-empty actor and timestamp"):
+            Task(title="Bad approval", role="release_engineer", acceptance=["Pass"],
+                 approval_category="release", approval_granted=True,
+                 approval_granted_by=" ", approval_granted_at=" ").validate()
 
 
 if __name__ == "__main__":

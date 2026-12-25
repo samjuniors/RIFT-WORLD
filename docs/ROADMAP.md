@@ -5,7 +5,8 @@
 ## M0 — Pre-production
 - [ ] Market and competitor research.
 - [ ] Finalize core gameplay hypothesis and target player.
-- [ ] Evaluate Godot vs Unity with a comparable prototype.
+- [ ] Create the Unreal Engine 5.9 benchmark project and compare Mobile Forward vs Mobile Deferred on representative Android devices.
+- [ ] Record engine/toolchain costs, build size, frame time, memory, thermal results and a rollback trigger.
 - [ ] Evaluate multiplayer backend and authoritative simulation approach.
 - [ ] Define Android device/performance test matrix.
 - [ ] Establish art direction and asset licensing rules.

@@ -21,6 +21,16 @@ class Orchestrator:
         return self.store.add(task)
 
     def transition(self, task_id: str, status: str) -> Task:
+        # Dependencies are immutable once terminal, so snapshot them before the
+        # task's write lock is acquired. This avoids nested OS file-lock deadlocks.
+        dependency_statuses = {}
+        if status == "ready":
+            candidate = self.store.get(task_id)
+            dependency_statuses = {
+                dependency: self.store.get(dependency).status
+                for dependency in candidate.dependencies
+            }
+
         def apply(task: Task) -> Task:
             allowed = {
                 "proposed": {"ready", "cancelled"},
@@ -35,14 +45,20 @@ class Orchestrator:
                 raise ValueError(f"Invalid transition: {task.status} -> {status}")
             if status == "ready":
                 for dependency in task.dependencies:
-                    dependency_status = self.store.get(dependency).status
+                    dependency_status = dependency_statuses[dependency]
                     if dependency_status == "cancelled":
                         raise ValueError(
                             f"Dependency was cancelled; revise this task's dependencies: {dependency}"
                         )
                     if dependency_status != "done":
                         raise ValueError(f"Dependency is not complete: {dependency}")
+            if status == "review":
+                task.reviewed_result_digest = task.result_fingerprint()
+            if status == "in_progress":
+                task.reviewed_result_digest = None
             if status == "done":
+                if task.reviewed_result_digest != task.result_fingerprint():
+                    raise ValueError("Completion requires review of the exact recorded result")
                 if task.approval_category is not None and not task.approval_granted:
                     raise ValueError("Completion requires the recorded human approval")
                 if (
@@ -68,7 +84,6 @@ class Orchestrator:
     ) -> Task:
         if not any((summary, branch, changed_files, test_evidence)):
             raise ValueError("Provide at least one result field")
-
         if changed_files is not None and any(not item.strip() for item in changed_files):
             raise ValueError("Changed file paths cannot be empty")
         if test_evidence is not None and any(not item.strip() for item in test_evidence):
@@ -77,6 +92,8 @@ class Orchestrator:
         def apply(task: Task) -> Task:
             if task.status in {"done", "cancelled"}:
                 raise ValueError("Cannot modify results on a completed or cancelled task")
+            if task.status == "review":
+                raise ValueError("Return the task to in_progress before changing reviewed results")
             if summary is not None:
                 if not summary.strip():
                     raise ValueError("Result summary cannot be empty")
@@ -87,30 +104,14 @@ class Orchestrator:
                 task.changed_files = list(dict.fromkeys([*task.changed_files, *changed_files]))
             if test_evidence:
                 task.test_evidence = list(dict.fromkeys([*task.test_evidence, *test_evidence]))
+            task.reviewed_result_digest = None
             task.updated_at = now()
             return task
 
         return self.store.mutate(task_id, apply)
 
     def approve(self, task_id: str, actor: str) -> Task:
-        actor = actor.strip()
-        if not actor:
-            raise ValueError("Approval actor cannot be empty")
-
-        def apply(task: Task) -> Task:
-            if task.status in {"done", "cancelled"}:
-                raise ValueError("Cannot approve a completed or cancelled task")
-            if task.approval_category is None:
-                raise ValueError("This task does not require a special approval")
-            if task.approval_granted:
-                raise ValueError("Approval has already been recorded")
-            task.approval_granted = True
-            task.approval_granted_by = actor
-            task.approval_granted_at = now()
-            task.updated_at = task.approval_granted_at
-            return task
-
-        return self.store.mutate(task_id, apply)
+        return self.store.grant_approval(task_id, actor)
 
     def authorize_sensitive_action(self, task_id: str) -> bool:
         task = self.store.get(task_id)

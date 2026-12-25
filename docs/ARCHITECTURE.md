@@ -1,6 +1,6 @@
 # RIFT WORLD — Technical Architecture (Pre-production)
 
-**Status:** Candidate architecture; no technology choices are locked.
+**Status:** Pre-production architecture. Unreal Engine 5.9 is the selected initial engine; renderer and device support remain benchmark-gated.
 
 ## Principles
 - Android performance and touch controls are first-class requirements.
@@ -11,10 +11,10 @@
 - Prefer proven tools and small operational footprint.
 - No paid infrastructure or asset purchases without explicit approval.
 
-## Candidate engine evaluation
-Evaluate Godot 4 and Unity using the same short benchmark: third-person controller and camera feel; Android build size, frame time, memory and thermal behavior; touch input and accessibility; multiplayer SDK/backend integration; asset, animation, VFX and audio pipeline; AI coding/iteration ergonomics; licensing, team skills, long-term maintenance and platform support.
+## Unreal Engine 5.9 validation gates
+Unreal Engine 5.9 is the selected development baseline, not a claim that Android compatibility or performance has been proven. Before production-scale investment, benchmark Mobile Forward and Mobile Deferred with the same representative scene and target devices. Record build size, frame time, memory, sustained thermal behaviour, touch input, animation/VFX cost, multiplayer integration, toolchain requirements and development cost.
 
-Do not select based only on familiarity or marketing.
+No renderer or minimum Android device tier is locked until physical-device evidence exists. Revisit the engine choice if the benchmark shows unacceptable device coverage, performance, licensing or maintenance cost. Preserve source assets and modular gameplay boundaries to reduce migration cost; no engine migration is currently planned.
 
 ## Candidate multiplayer/backend evaluation
 Evaluate Nakama and alternatives against authoritative match execution or integration with a dedicated game server; matchmaking and session lifecycle; reconnection and presence; persistence and account integration; regional hosting and latency; operational complexity, scaling and cost; abuse prevention, telemetry and moderation support.
