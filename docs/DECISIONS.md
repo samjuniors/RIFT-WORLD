@@ -14,6 +14,18 @@ Record material product and technical decisions here. Keep this log synchronized
 - No pay-to-win.
 - Prototype combat and multiplayer before full open-world production.
 
+## DEC-001 — Unreal Engine 5.9 development baseline
+- **Status:** Accepted as the initial development baseline; platform validation remains open.
+- **Date:** 2026-12-25
+- **Context:** The project requires high-quality PC presentation with scalable Android delivery.
+- **Options considered:** Unreal Engine 5.9; earlier Godot/Unity research is historical and no longer the active engine-selection task.
+- **Decision:** Use Unreal Engine 5.9, C++ for core runtime systems, Blueprints for orchestration/tuning, and Python only for editor/DCC/pipeline automation.
+- **Evidence:** Founder has Unreal Engine 5.9 available. No comparable Android renderer/device benchmark has passed yet; Mobile Forward vs Mobile Deferred and minimum device tier remain open.
+- **Cost assumptions:** No new paid engine, cloud GPU, plugin, asset or hosting commitment is approved by this decision.
+- **Consequences and risks:** Higher tooling and asset-pipeline complexity; Android performance and hardware coverage must be proven before scaling production.
+- **Rollback / migration:** Revisit if representative device tests fail the agreed performance/coverage gates or licensing/maintenance costs become unacceptable. Preserve source assets and keep gameplay systems modular to reduce migration cost. No migration is currently approved.
+- **Review trigger:** Completion of the first repeatable Android benchmark and device matrix.
+
 ## Proposed, not yet decided
 - Working title RIFT WORLD; no trademark/domain clearance performed.
 - Multiplayer/backend choice (Nakama vs alternatives).
