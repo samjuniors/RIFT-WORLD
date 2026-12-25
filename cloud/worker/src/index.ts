@@ -1,4 +1,4 @@
-interface Env { DB: D1Database; STUDIO_ADMIN_TOKEN: string; DASHBOARD_ORIGIN?: string; TASK_LEASE_SECONDS?: string; }
+interface Env { DB: D1Database; ACCESS_TEAM_DOMAIN: string; ACCESS_AUD: string; FOUNDER_EMAIL: string; DASHBOARD_ORIGIN?: string; TASK_LEASE_SECONDS?: string; }
 interface D1Result<T = Record<string, unknown>> { success: boolean; results?: T[]; meta?: { changes?: number }; }
 interface D1PreparedStatement { bind(...values: unknown[]): D1PreparedStatement; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<D1Result<T>>; run(): Promise<D1Result>; }
 interface D1Database { prepare(query: string): D1PreparedStatement; batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]>; }
@@ -12,7 +12,43 @@ async function sha256(value: string): Promise<string> { const digest = await cry
 function bearer(request: Request): string | null { const match = /^Bearer ([A-Za-z0-9._~-]{24,256})$/.exec(request.headers.get('authorization') || ''); return match?.[1] ?? null; }
 async function body(request: Request): Promise<Json | null> { if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) return null; try { const v: unknown = await request.json(); return v && typeof v === 'object' && !Array.isArray(v) ? v as Json : null; } catch { return null; } }
 const text = (v: unknown, max = 2000): string | null => typeof v === 'string' && v.trim().length > 0 && v.length <= max ? v.trim() : null;
-async function requireAdmin(req: Request, env: Env): Promise<boolean> { const token = bearer(req); if (!token || !env.STUDIO_ADMIN_TOKEN) return false; const [a,b] = await Promise.all([sha256(token),sha256(env.STUDIO_ADMIN_TOKEN)]); return a === b; }
+let accessKeysCache: { expiresAt: number; keys: JsonWebKey[] } | null = null;
+function decodePart(value: string): Uint8Array {
+ const normalized=value.replace(/-/g,'+').replace(/_/g,'/');
+ const binary=atob(normalized.padEnd(Math.ceil(normalized.length/4)*4,'='));
+ return Uint8Array.from(binary,c=>c.charCodeAt(0));
+}
+async function accessKeys(domain: string): Promise<JsonWebKey[]> {
+ if(accessKeysCache && accessKeysCache.expiresAt>Date.now()) return accessKeysCache.keys;
+ const response=await fetch('https://'+domain+'/cdn-cgi/access/certs',{headers:{accept:'application/json'}});
+ if(!response.ok) throw new Error('Access JWKS unavailable');
+ const payload=await response.json() as {keys?:JsonWebKey[]};
+ if(!Array.isArray(payload.keys)||payload.keys.length===0) throw new Error('Access JWKS invalid');
+ accessKeysCache={keys:payload.keys,expiresAt:Date.now()+5*60*1000};
+ return payload.keys;
+}
+async function requireAdmin(req: Request, env: Env): Promise<boolean> {
+ const domain=env.ACCESS_TEAM_DOMAIN||'';
+ if(!/^[a-z0-9-]+\\.cloudflareaccess\\.com$/i.test(domain)||!env.ACCESS_AUD||!env.FOUNDER_EMAIL) return false;
+ const token=req.headers.get('cf-access-jwt-assertion');
+ if(!token) return false;
+ const parts=token.split('.');
+ if(parts.length!==3) return false;
+ try {
+  const header=JSON.parse(new TextDecoder().decode(decodePart(parts[0]))) as {alg?:string;kid?:string};
+  const claims=JSON.parse(new TextDecoder().decode(decodePart(parts[1]))) as {iss?:string;aud?:string|string[];exp?:number;nbf?:number;email?:string};
+  if(header.alg!=='RS256'||!header.kid||claims.iss!=='https://'+domain) return false;
+  const audiences=Array.isArray(claims.aud)?claims.aud:[claims.aud];
+  if(!audiences.includes(env.ACCESS_AUD)||typeof claims.exp!=='number'||claims.exp<=Math.floor(Date.now()/1000)) return false;
+  if(typeof claims.nbf==='number'&&claims.nbf>Math.floor(Date.now()/1000)) return false;
+  if((claims.email||'').toLowerCase()!==env.FOUNDER_EMAIL.toLowerCase()) return false;
+  const jwk=(await accessKeys(domain)).find(key=>key.kid===header.kid);
+  if(!jwk) return false;
+  const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+  const valid=await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decodePart(parts[2]),encoder.encode(parts[0]+'.'+parts[1]));
+  return valid;
+ } catch { return false; }
+}
 async function requireWorker(req: Request, env: Env): Promise<{id:string}|null> { const token = bearer(req); if (!token) return null; const row = await env.DB.prepare('SELECT id FROM workers WHERE token_hash = ? AND revoked_at IS NULL').bind(await sha256(token)).first<{id:string}>(); return row ? {id:row.id} : null; }
 function audit(db: D1Database, taskId: string, actor: string, event: string, payload: Json = {}) { return db.prepare('INSERT INTO task_events (id,task_id,actor_type,actor_id,event_type,payload_json,created_at) VALUES (?,?,?,?,?,?,?)').bind(uuid(),taskId,actor.startsWith('worker:')?'worker':'founder',actor,event,JSON.stringify(payload),now()); }
 function globalAudit(db: D1Database, actorType: string, actorId: string, event: string, payload: Json = {}) { return db.prepare('INSERT INTO audit_events (id,actor_type,actor_id,event_type,payload_json,created_at) VALUES (?,?,?,?,?,?)').bind(uuid(),actorType,actorId,event,JSON.stringify(payload),now()); }
