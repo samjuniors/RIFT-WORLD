@@ -1,0 +1,94 @@
+from pathlib import Path
+import sqlite3
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKER = (ROOT / "cloud/worker/src/index.ts").read_text(encoding="utf-8")
+MIGRATIONS = [
+    ROOT / "cloud/worker/migrations/0001_initial.sql",
+    ROOT / "cloud/worker/migrations/0002_global_audit.sql",
+]
+
+
+class StudioApiContractTests(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        for migration in MIGRATIONS:
+            self.db.executescript(migration.read_text(encoding="utf-8"))
+        self.db.execute(
+            "INSERT INTO workers(id,name,platform,token_hash,created_at,last_seen_at) VALUES(?,?,?,?,?,?)",
+            ("worker-a", "PC Worker", "windows", "hash-a", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"),
+        )
+        self.db.commit()
+
+    def tearDown(self):
+        self.db.close()
+
+    def test_routes_and_auth_boundaries_exist(self):
+        for route in ("/api/health", "/api/tasks", "/api/tasks/review", "/api/audit", "/api/workers", "/api/workers/enroll",
+                      "/api/workers/revoke", "/api/workers/heartbeat",
+                      "/api/workers/claim", "/api/workers/complete"):
+            self.assertIn(route, WORKER)
+        for term in ("requireAdmin", "requireWorker", "ctx.access", "getIdentity", "ACCESS_AUD", "FOUNDER_EMAIL", "token_hash", "revoked_at IS NULL"):
+            self.assertIn(term, WORKER)
+
+    def test_claim_sql_is_atomic_and_lease_owner_bound(self):
+        self.assertIn("UPDATE tasks SET status='in_progress'", WORKER)
+        self.assertIn("RETURNING id,title,department", WORKER)
+        self.assertIn("lease_expires_at<?", WORKER)
+        self.assertIn("lease_owner=?", WORKER)
+        self.db.execute(
+            "INSERT INTO tasks(id,title,department,priority,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
+            ("task-1", "Test task", "Gameplay", "high", "queued", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"),
+        )
+        claim = """UPDATE tasks SET status='in_progress',lease_owner=?,lease_expires_at=?,attempts=attempts+1,updated_at=?
+        WHERE id=(SELECT id FROM tasks WHERE status='queued' OR (status='in_progress' AND lease_expires_at<?)
+        ORDER BY CASE priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,created_at LIMIT 1)
+        AND (status='queued' OR (status='in_progress' AND lease_expires_at<?))
+        RETURNING id,lease_owner,attempts,lease_expires_at"""
+        first = self.db.execute(claim, ("worker-a", "2026-01-01T00:03:00Z", "2026-01-01T00:00:00Z",
+                                        "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z")).fetchone()
+        self.assertEqual(("task-1", "worker-a", 1, "2026-01-01T00:03:00Z"), first)
+        # A second worker cannot steal an unexpired lease.
+        self.assertIsNone(self.db.execute(claim, ("worker-b", "2026-01-01T00:04:00Z", "2026-01-01T00:01:00Z",
+                                                   "2026-01-01T00:01:00Z", "2026-01-01T00:01:00Z")).fetchone())
+        # An expired lease can be reclaimed and increments the attempt count.
+        reclaimed = self.db.execute(claim, ("worker-b", "2026-01-01T00:06:00Z", "2026-01-01T00:04:00Z",
+                                            "2026-01-01T00:04:00Z", "2026-01-01T00:04:00Z")).fetchone()
+        self.assertEqual(("task-1", "worker-b", 2, "2026-01-01T00:06:00Z"), reclaimed)
+
+    def test_only_current_lease_owner_can_submit_review(self):
+        self.db.execute(
+            "INSERT INTO tasks(id,title,department,priority,status,lease_owner,lease_expires_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
+            ("task-2", "Review task", "QA", "normal", "in_progress", "worker-a",
+             "2026-01-01T00:05:00Z", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"),
+        )
+        update = """UPDATE tasks SET status='review',lease_owner=NULL,lease_expires_at=NULL,result_evidence=?,updated_at=?
+        WHERE id=? AND status='in_progress' AND lease_owner=? AND lease_expires_at>?"""
+        denied = self.db.execute(update, ("evidence", "2026-01-01T00:01:00Z", "task-2",
+                                           "worker-b", "2026-01-01T00:01:00Z"))
+        self.assertEqual(0, denied.rowcount)
+        accepted = self.db.execute(update, ("evidence", "2026-01-01T00:01:00Z", "task-2",
+                                            "worker-a", "2026-01-01T00:01:00Z"))
+        self.assertEqual(1, accepted.rowcount)
+        status = self.db.execute("SELECT status FROM tasks WHERE id='task-2'").fetchone()[0]
+        self.assertEqual("review", status)
+
+    def test_migrations_create_audit_and_revocable_worker_tables(self):
+        tables = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        self.assertTrue({"tasks", "workers", "task_events", "audit_events"}.issubset(tables))
+        self.assertIn("token_hash", [row[1] for row in self.db.execute("PRAGMA table_info(workers)")])
+        self.assertIn("globalAudit", WORKER)
+        self.assertIn("task.approved", WORKER)
+        self.assertIn("task.rejected", WORKER)
+        self.assertIn("review_notes TEXT", MIGRATIONS[0].read_text(encoding="utf-8"))
+        self.assertIn("worker.enrolled", WORKER)
+        self.assertIn("worker.revoked", WORKER)
+        self.assertIn("CREATE TABLE IF NOT EXISTS audit_events", MIGRATIONS[1].read_text(encoding="utf-8"))
+
+    def test_no_aro_resource_reference(self):
+        self.assertNotIn("aro-cloud-gateway", WORKER + "".join(p.read_text() for p in MIGRATIONS))
+
+
+if __name__ == "__main__":
+    unittest.main()
