@@ -221,9 +221,9 @@ class OrchestratorTests(unittest.TestCase):
         approved = self.core.approve(task.task_id, actor="game_director")
         forged = self.core.store.get(task.task_id)
         forged.approval_granted_by = "forged_actor"
-        with self.assertRaisesRegex(ValueError, "audit metadata is immutable"):
+        with self.assertRaisesRegex(ValueError, "explicit approval operation"):
             self.core.store.update(forged)
-        with self.assertRaisesRegex(ValueError, "audit metadata is immutable"):
+        with self.assertRaisesRegex(ValueError, "explicit approval operation"):
             self.core.store.mutate(
                 task.task_id, lambda current: _revoke_approval(current)
             )
@@ -340,7 +340,7 @@ class OrchestratorTests(unittest.TestCase):
         self.core.approve(task.task_id, actor="founder")
         changed = self.core.store.get(task.task_id)
         changed.acceptance = ["Different build"]
-        with self.assertRaisesRegex(ValueError, "Approval does not match"):
+        with self.assertRaisesRegex(ValueError, "Approved task scope is immutable"):
             self.core.store.update(changed)
 
     def test_stale_update_is_rejected_without_losing_new_evidence(self):
