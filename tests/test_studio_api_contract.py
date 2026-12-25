@@ -29,7 +29,7 @@ class StudioApiContractTests(unittest.TestCase):
                       "/api/workers/revoke", "/api/workers/heartbeat",
                       "/api/workers/claim", "/api/workers/complete"):
             self.assertIn(route, WORKER)
-        for term in ("requireAdmin", "requireWorker", "cf-access-jwt-assertion", "RSASSA-PKCS1-v1_5", "ACCESS_AUD", "FOUNDER_EMAIL", "token_hash", "revoked_at IS NULL"):
+        for term in ("requireAdmin", "requireWorker", "ctx.access", "getIdentity", "ACCESS_AUD", "FOUNDER_EMAIL", "token_hash", "revoked_at IS NULL"):
             self.assertIn(term, WORKER)
 
     def test_claim_sql_is_atomic_and_lease_owner_bound(self):
