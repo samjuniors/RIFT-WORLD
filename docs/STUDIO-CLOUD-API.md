@@ -42,3 +42,12 @@ Use only the dedicated rift-world-studio D1 database and hostname. Never substit
 - Claude Code, Codex and Antigravity are listed as host-side integrations awaiting a paired local worker handshake.
 - `dispatch_enabled` is false. This endpoint does not start provider jobs, access provider credentials or imply that any provider is installed/authenticated.
 - Provider credentials remain in host-managed authentication stores. Actual dispatch requires the separately validated local worker bridge described in `docs/STUDIO-PROVIDER-EXECUTION.md`.
+
+
+## Worker handshake and capability-scoped claims
+
+- `POST /api/workers/handshake` — worker-token-authenticated. Requires `rift.worker.v1`, an allowlisted provider ID list, execution zones and fixed capability list. Unknown or duplicate values are rejected.
+- `GET /api/workers` now includes the last accepted worker protocol, provider IDs, execution zones, capabilities and handshake timestamp (never the token hash).
+- `POST /api/workers/claim` now returns 409 until a valid handshake exists and only claims a task whose `execution_zone` appears in the worker's accepted manifest. Existing priority ordering, lease ownership and expiry/reclaim checks remain.
+- D1 migration `0004_worker_handshake.sql` adds the worker manifest fields. It is committed but not applied to live D1.
+- A manifest is a declaration, not proof of a provider, Unreal Editor or Android device being installed/healthy. Host-side health verification and real execution remain separate gates.
