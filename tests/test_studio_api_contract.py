@@ -79,6 +79,9 @@ class StudioApiContractTests(unittest.TestCase):
         self.assertTrue({"tasks", "workers", "task_events", "audit_events"}.issubset(tables))
         self.assertIn("token_hash", [row[1] for row in self.db.execute("PRAGMA table_info(workers)")])
         self.assertIn("globalAudit", WORKER)
+        self.assertIn("worker.enrolled", WORKER)
+        self.assertIn("worker.revoked", WORKER)
+        self.assertIn("CREATE TABLE IF NOT EXISTS audit_events", MIGRATIONS[1].read_text(encoding="utf-8"))
 
     def test_no_aro_resource_reference(self):
         self.assertNotIn("aro-cloud-gateway", WORKER + "".join(p.read_text() for p in MIGRATIONS))
