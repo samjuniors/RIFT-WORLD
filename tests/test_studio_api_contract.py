@@ -8,6 +8,7 @@ MIGRATIONS = [
     ROOT / "cloud/worker/migrations/0001_initial.sql",
     ROOT / "cloud/worker/migrations/0002_global_audit.sql",
     ROOT / "cloud/worker/migrations/0003_task_templates.sql",
+    ROOT / "cloud/worker/migrations/0004_worker_handshake.sql",
 ]
 
 
@@ -28,7 +29,7 @@ class StudioApiContractTests(unittest.TestCase):
     def test_routes_and_auth_boundaries_exist(self):
         for route in ("/", "/api/health", "/api/task-templates", "/api/tasks", "/api/tasks/review", "/api/audit", "/api/workers", "/api/workers/enroll",
                       "/api/workers/revoke", "/api/workers/heartbeat",
-                      "/api/workers/claim"):
+                      "/api/workers/claim", "/api/workers/handshake"):
             self.assertIn(route, WORKER)
         self.assertIn("(complete|fail)", WORKER)
         for term in ("requireAdmin", "requireWorker", "ctx.access", "getIdentity", "ACCESS_AUD", "token_hash", "revoked_at IS NULL"):
@@ -39,6 +40,8 @@ class StudioApiContractTests(unittest.TestCase):
         self.assertIn("RETURNING id,title,department", WORKER)
         self.assertIn("task_envelope_json,dependencies_json,attempts", WORKER)
         self.assertIn("json_set(task_envelope_json", WORKER)
+        self.assertIn("json_each(?)", WORKER)
+        self.assertIn("Worker handshake required", WORKER)
         self.assertIn("lease_expires_at<?", WORKER)
         self.assertIn("lease_owner=?", WORKER)
         self.db.execute(
@@ -107,6 +110,30 @@ class StudioApiContractTests(unittest.TestCase):
             ("rift.vertical-slice.gdd",),
         ).fetchone()[0]
         self.assertEqual(1, completed)
+
+    def test_worker_manifest_migration_and_zone_scoped_claim(self):
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(workers)")}
+        self.assertTrue({"worker_protocol_version", "provider_ids_json", "execution_zones_json",
+                         "capabilities_json", "last_handshake_at"}.issubset(columns))
+        self.db.execute(
+            "INSERT INTO tasks(id,title,department,priority,status,execution_zone,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
+            ("cloud-task", "Cloud task", "Design", "normal", "queued", "cloud",
+             "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"),
+        )
+        self.db.execute(
+            "INSERT INTO tasks(id,title,department,priority,status,execution_zone,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
+            ("pc-task", "PC task", "Gameplay", "high", "queued", "pc_required",
+             "2026-01-01T00:01:00Z", "2026-01-01T00:01:00Z"),
+        )
+        claim = """UPDATE tasks SET status='in_progress'
+        WHERE id=(SELECT t.id FROM tasks t WHERE t.status='queued'
+        AND EXISTS (SELECT 1 FROM json_each(?) AS zone WHERE zone.value=t.execution_zone)
+        ORDER BY CASE t.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,t.created_at LIMIT 1)
+        RETURNING id,execution_zone"""
+        cloud = self.db.execute(claim, ('["cloud"]',)).fetchone()
+        self.assertEqual(("cloud-task", "cloud"), cloud)
+        pc = self.db.execute(claim, ('["pc_required"]',)).fetchone()
+        self.assertEqual(("pc-task", "pc_required"), pc)
 
     def test_no_aro_resource_reference(self):
         self.assertNotIn("aro-cloud-gateway", WORKER + "".join(p.read_text() for p in MIGRATIONS))
