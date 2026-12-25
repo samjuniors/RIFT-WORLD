@@ -13,6 +13,21 @@
 
 **Exit gate:** documented decisions backed by prototype evidence; no full production commitment.
 
+## Proposed — One-fight prototype before M1 (not yet accepted)
+**Goal:** find out whether one fight is fun before building anything else.
+
+- [ ] One hero, one boss, one graybox arena, 2-3 minute fight, offline.
+- [ ] Movement, camera, dodge, one attack chain and one ability.
+- [ ] **Rift Shift (signature mechanic idea):** the player flips the arena between its fantasy and future state. The layout stays the same; hazards, cover, boss weakness and the hero's weapon mode change. One arena and one hero give two ways to fight.
+- [ ] Design for touch from day one. Tune the fight in the PC editor; Android stays the release target.
+- [ ] Package a blank project to a real Android phone first, then package the fight every week.
+
+**Exit gate:** at least 3 of 5 outside testers replay the fight without being asked. If not, change the combat, not the graphics.
+
+**Order after the gate (proposed):** more solo bosses, then two-player co-op, then real-time team arenas. This tests demand before paying for servers.
+
+**Until the gate:** no further orchestrator, agent-framework or AI-asset-tool work unless it unblocks this fight.
+
 ## M1 — Combat prototype
 - [ ] Third-person controller and camera.
 - [ ] Movement, jump, dodge and basic attack.
