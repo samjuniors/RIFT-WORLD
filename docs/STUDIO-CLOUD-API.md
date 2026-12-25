@@ -34,3 +34,11 @@ Python contract tests execute the SQL migrations against SQLite and exercise ato
 
 ## Deployment gate
 Use only the dedicated rift-world-studio D1 database and hostname. Never substitute or modify any Aro resource. No paid services, provider subscriptions, purchases, main-branch merge or production release are authorized by this configuration.
+
+
+## Provider registry — catalog only
+
+- `GET /api/providers` — Founder-authenticated, read-only provider catalog. Returns the `rift.provider.adapter.v1` catalog, provider IDs, host integration kinds, capabilities, execution zones and connection states.
+- Claude Code, Codex and Antigravity are listed as host-side integrations awaiting a paired local worker handshake.
+- `dispatch_enabled` is false. This endpoint does not start provider jobs, access provider credentials or imply that any provider is installed/authenticated.
+- Provider credentials remain in host-managed authentication stores. Actual dispatch requires the separately validated local worker bridge described in `docs/STUDIO-PROVIDER-EXECUTION.md`.
