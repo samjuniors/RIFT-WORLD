@@ -41,6 +41,8 @@ class StudioApiContractTests(unittest.TestCase):
         self.assertIn("task_envelope_json,dependencies_json,attempts", WORKER)
         self.assertIn("json_set(task_envelope_json", WORKER)
         self.assertIn("json_each(?)", WORKER)
+        self.assertIn("json_each(t.task_envelope_json", WORKER)
+        self.assertIn("required_capabilities", WORKER)
         self.assertIn("Worker handshake required", WORKER)
         self.assertIn("lease_expires_at<?", WORKER)
         self.assertIn("lease_owner=?", WORKER)
@@ -116,23 +118,27 @@ class StudioApiContractTests(unittest.TestCase):
         self.assertTrue({"worker_protocol_version", "provider_ids_json", "execution_zones_json",
                          "capabilities_json", "last_handshake_at"}.issubset(columns))
         self.db.execute(
-            "INSERT INTO tasks(id,title,department,priority,status,execution_zone,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
-            ("cloud-task", "Cloud task", "Design", "normal", "queued", "cloud",
+            "INSERT INTO tasks(id,title,department,priority,status,execution_zone,task_envelope_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
+            ("cloud-task", "Cloud task", "Design", "normal", "queued", "cloud", '{"required_capabilities":["repo_read"]}',
              "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"),
         )
         self.db.execute(
             "INSERT INTO tasks(id,title,department,priority,status,execution_zone,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
-            ("pc-task", "PC task", "Gameplay", "high", "queued", "pc_required",
+            ("pc-task", "PC task", "Gameplay", "high", "queued", "pc_required", '{"required_capabilities":["unreal_editor","android_device"]}',
              "2026-01-01T00:01:00Z", "2026-01-01T00:01:00Z"),
         )
         claim = """UPDATE tasks SET status='in_progress'
         WHERE id=(SELECT t.id FROM tasks t WHERE t.status='queued'
         AND EXISTS (SELECT 1 FROM json_each(?) AS zone WHERE zone.value=t.execution_zone)
+        AND NOT EXISTS (SELECT 1 FROM json_each(t.task_envelope_json,'$.required_capabilities') AS required
+          WHERE NOT EXISTS (SELECT 1 FROM json_each(?) AS capability WHERE capability.value=required.value))
         ORDER BY CASE t.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,t.created_at LIMIT 1)
         RETURNING id,execution_zone"""
-        cloud = self.db.execute(claim, ('["cloud"]',)).fetchone()
+        cloud = self.db.execute(claim, ('["cloud"]', '["repo_read"]')).fetchone()
         self.assertEqual(("cloud-task", "cloud"), cloud)
-        pc = self.db.execute(claim, ('["pc_required"]',)).fetchone()
+        # Zone alone is insufficient: a worker without Unreal and Android capability cannot claim the PC task.
+        self.assertIsNone(self.db.execute(claim, ('["pc_required"]', '["repo_read"]')).fetchone())
+        pc = self.db.execute(claim, ('["pc_required"]', '["repo_read","unreal_editor","android_device"]')).fetchone()
         self.assertEqual(("pc-task", "pc_required"), pc)
 
     def test_no_aro_resource_reference(self):
