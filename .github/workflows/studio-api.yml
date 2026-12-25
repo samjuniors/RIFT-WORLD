@@ -24,6 +24,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Bundle Worker without deploying
+        working-directory: cloud/worker
+        run: npx --yes wrangler@4.102.0 deploy --dry-run --outdir .wrangler-build
+      - name: Confirm Worker bundle exists
+        working-directory: cloud/worker
+        run: test -n "$(find .wrangler-build -maxdepth 2 -type f -print -quit)"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
