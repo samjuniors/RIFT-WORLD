@@ -19,13 +19,14 @@ Cloudflare Worker with a dedicated D1 binding named DB. Wrangler configuration i
 - POST /api/workers/fail: worker releases a valid lease and returns the task to queued.
 
 ## Security boundaries
-- Founder API token and worker credentials are separate. Store the Founder token as a Worker secret, never in source control.
+- Founder identity is verified from the Cloudflare Access JWT assertion: RS256 signature, signing key, issuer, application audience, expiry/not-before, and exact Founder email are checked. Configure an Access application/policy and protect both the dashboard and API routes.
+- Worker credentials are separate from Founder identity. Worker token is random, shown once, stored hashed, and revocable.
 - Worker token is random, shown only once, stored hashed, and revocable.
 - CORS is exact-origin allow-listed; configure the actual Studio origin before deployment.
 - Task claim is a conditional SQL update with RETURNING; completion/failure requires an unexpired lease owned by the caller.
 - Worker output is evidence for human review, not authority to approve or publish.
 - API never accepts provider credentials, executes shell commands, merges Git branches, deploys builds, or publishes releases.
-- Add OIDC-backed Founder sessions, rate limiting, CSRF protection for cookie sessions, and stronger abuse controls before public production use. The first contract uses a bearer secret for a restricted prototype and is not a complete public SaaS authentication system.
+- Add rate limiting and abuse controls before public production use. Cloudflare Access provides the identity session; the Worker independently verifies the JWT and enforces a single Founder email allowlist.
 
 ## Validation
 The repository contract test verifies route presence, separate auth paths, lease checks, audit schema and isolation from Aro resources. It does not replace runtime integration tests against a disposable D1 database.
