@@ -19,7 +19,7 @@ Cloudflare Worker with a dedicated D1 binding named DB. Wrangler configuration i
 - POST /api/workers/fail: worker releases a valid lease and returns the task to queued.
 
 ## Security boundaries
-- Founder identity is verified from the Cloudflare Access JWT assertion: RS256 signature, signing key, issuer, application audience, expiry/not-before, and exact Founder email are checked. Configure an Access application/policy and protect both the dashboard and API routes.
+- Founder identity is read only from Cloudflare's verified Worker Access context (ctx.access.getIdentity()). The Worker checks the Access application audience and exact Founder email. Enable Cloudflare Access on the Worker and configure a restrictive policy for the dashboard/API hostname; do not trust a client-supplied email header.
 - Worker credentials are separate from Founder identity. Worker token is random, shown once, stored hashed, and revocable.
 - Worker token is random, shown only once, stored hashed, and revocable.
 - CORS is exact-origin allow-listed; configure the actual Studio origin before deployment.
