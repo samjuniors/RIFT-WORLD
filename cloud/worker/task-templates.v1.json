@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "protocol_version": "rift.studio.task.v1",
+  "project": "RIFT WORLD",
+  "engine": "Unreal Engine 5.9",
+  "target": "Android",
+  "policy": {
+    "human_review_required": true,
+    "worker_completion_enters_review": true,
+    "auto_merge": false,
+    "auto_release": false,
+    "paid_services_allowed": false,
+    "comfyui_allowed": false,
+    "arbitrary_shell_payloads_allowed": false
+  },
+  "templates": [
+    {
+      "id": "rift.vertical-slice.gdd",
+      "title": "Define the first playable vertical-slice design",
+      "department": "Game Design",
+      "priority": "high",
+      "execution_zone": "cloud",
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Define one small playable arena or encounter, one player role, core movement, one basic attack and two abilities.",
+        "Specify a short repeatable gameplay loop and measurable success criteria.",
+        "Document multiplayer assumptions and server-authoritative outcomes.",
+        "Keep scope suitable for an Android-first prototype; do not expand into a full open world."
+      ],
+      "evidence_required": ["design_document_link", "decision_log_link", "review_checklist"]
+    },
+    {
+      "id": "rift.vertical-slice.technical-plan",
+      "title": "Create the Unreal 5.9 Android vertical-slice technical plan",
+      "department": "Gameplay Engineering",
+      "priority": "high",
+      "execution_zone": "cloud",
+      "depends_on": ["rift.vertical-slice.gdd"],
+      "acceptance_criteria": [
+        "Specify Unreal 5.9 project structure, gameplay framework, input, camera and networking boundaries.",
+        "Identify Android rendering and performance constraints and a minimum device test matrix.",
+        "Separate cloud-verifiable source checks from PC-only Unreal compilation and packaging.",
+        "List plugins and third-party dependencies with license and maintenance checks."
+      ],
+      "evidence_required": ["architecture_document_link", "dependency_register", "risk_register"]
+    },
+    {
+      "id": "rift.vertical-slice.character",
+      "title": "Prepare the first playable character asset specification",
+      "department": "Character & Animation",
+      "priority": "normal",
+      "execution_zone": "cloud_then_pc",
+      "depends_on": ["rift.vertical-slice.gdd"],
+      "acceptance_criteria": [
+        "Define silhouette, proportions, materials, rig expectations and animation set.",
+        "Specify mobile-ready polygon, texture, material and LOD budgets as targets to validate.",
+        "Record source/provenance and license requirements for every generated or third-party component.",
+        "Do not claim Unreal import or animation retargeting success until verified on the PC."
+      ],
+      "evidence_required": ["asset_spec_link", "provenance_record", "preview_reference"]
+    },
+    {
+      "id": "rift.vertical-slice.arena",
+      "title": "Design the first compact combat arena",
+      "department": "World & Environment",
+      "priority": "normal",
+      "execution_zone": "cloud_then_pc",
+      "depends_on": ["rift.vertical-slice.gdd"],
+      "acceptance_criteria": [
+        "Define readable lanes, spawn safety, traversal, cover and combat sightlines.",
+        "Specify a modular environment kit and mobile material/lighting constraints.",
+        "Document collision and navigation requirements.",
+        "Keep geometry and art direction appropriate for a small prototype arena."
+      ],
+      "evidence_required": ["level_blockout_spec", "modular_asset_list", "performance_budget"]
+    },
+    {
+      "id": "rift.vertical-slice.combat-prototype",
+      "title": "Implement the first combat gameplay prototype",
+      "department": "Gameplay Engineering",
+      "priority": "high",
+      "execution_zone": "pc_required",
+      "depends_on": ["rift.vertical-slice.technical-plan"],
+      "acceptance_criteria": [
+        "Implement movement, camera, basic attack and two abilities in Unreal 5.9.",
+        "Use server-authoritative validation for damage and match state.",
+        "Compile and run in Unreal Editor; capture logs and a short gameplay recording.",
+        "Do not mark complete without a successful local Unreal run."
+      ],
+      "evidence_required": ["commit_or_patch_link", "unreal_compile_log", "gameplay_capture", "test_matrix"]
+    },
+    {
+      "id": "rift.android.device-smoke-test",
+      "title": "Build and smoke-test the Android prototype",
+      "department": "Release Engineering",
+      "priority": "high",
+      "execution_zone": "pc_and_android_device_required",
+      "depends_on": ["rift.vertical-slice.combat-prototype"],
+      "acceptance_criteria": [
+        "Produce a development Android package from Unreal 5.9 using the approved project settings.",
+        "Install and launch on a physical Android device.",
+        "Capture device model, OS, ABI, package/build configuration, startup result and performance observations.",
+        "Record crashes, rendering issues and thermal/performance concerns; no store publishing."
+      ],
+      "evidence_required": ["build_log", "device_smoke_test", "performance_observations"]
+    }
+  ]
+}
