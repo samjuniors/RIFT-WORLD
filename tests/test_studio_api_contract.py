@@ -28,9 +28,10 @@ class StudioApiContractTests(unittest.TestCase):
     def test_routes_and_auth_boundaries_exist(self):
         for route in ("/", "/api/health", "/api/task-templates", "/api/tasks", "/api/tasks/review", "/api/audit", "/api/workers", "/api/workers/enroll",
                       "/api/workers/revoke", "/api/workers/heartbeat",
-                      "/api/workers/claim", "/api/workers/complete"):
+                      "/api/workers/claim"):
             self.assertIn(route, WORKER)
-        for term in ("requireAdmin", "requireWorker", "ctx.access", "getIdentity", "ACCESS_AUD", "ACCESS_AUD", "token_hash", "revoked_at IS NULL"):
+        self.assertRegex(WORKER, r"workers/\\(complete\\|fail\\)")
+        for term in ("requireAdmin", "requireWorker", "ctx.access", "getIdentity", "ACCESS_AUD", "token_hash", "revoked_at IS NULL"):
             self.assertIn(term, WORKER)
 
     def test_claim_sql_is_atomic_and_lease_owner_bound(self):
