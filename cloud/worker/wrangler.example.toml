@@ -11,7 +11,6 @@ migrations_dir = "migrations"
 [vars]
 DASHBOARD_ORIGIN = "http://localhost:8788"
 TASK_LEASE_SECONDS = "180"
-ACCESS_TEAM_DOMAIN = "REPLACE_WITH_YOUR_TEAM.cloudflareaccess.com"
 ACCESS_AUD = "REPLACE_WITH_ACCESS_APPLICATION_AUD"
 FOUNDER_EMAIL = "REPLACE_WITH_FOUNDER_LOGIN_EMAIL"
 # Configure the Access application and allowlist only the Founder identity before deployment.
