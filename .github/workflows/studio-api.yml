@@ -19,4 +19,4 @@ jobs:
         with:
           python-version: '3.12'
       - name: Validate API and migration security contract
-        run: python -m unittest discover -s tests -p 'test_studio_api_contract.py' -v
+        run: python -m unittest discover -s tests -p 'test_studio_*.py' -v
