@@ -30,7 +30,7 @@ class StudioAdapterContractTests(unittest.TestCase):
         self.assertEqual(set(zones), {item["execution_zone"] for item in templates["templates"]})
 
     def test_adapter_contract_has_idempotency_and_pc_gate(self):
-        for required in ("idempotencyKey", "requires_pc", "not_run", "Founder", "never dispatches"):
+        for required in ("idempotencyKey", "requires_pc", "not_run", "Founder", "does not dispatch"):
             self.assertIn(required.lower(), self.adapter.lower())
 
     def test_no_provider_secret_or_auto_publish_authority(self):
