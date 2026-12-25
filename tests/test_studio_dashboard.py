@@ -56,6 +56,11 @@ class StudioDashboardTests(unittest.TestCase):
         self.assertIn("Founder gate", self.source)
         self.assertIn("not paired", self.source.lower())
 
+    def test_task_template_picker_uses_live_catalog(self):
+        self.assertIn('id="taskTemplate"', self.source)
+        self.assertIn("/api/task-templates", self.source)
+        self.assertIn('template_id:d.get("template_id")||null', self.source)
+
     def test_no_remote_script_dependencies(self):
         self.assertEqual([], self.parser.external_scripts)
 
