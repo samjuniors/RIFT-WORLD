@@ -4,6 +4,7 @@ on:
     paths:
       - 'cloud/worker/**'
       - 'docs/STUDIO-AGENT-PROTOCOL.md'
+      - 'docs/STUDIO-ADAPTER-CONTRACT.md'
       - 'tests/test_studio_agent_protocol.py'
       - 'docs/STUDIO-CLOUD-API.md'
       - 'tests/test_studio_api_contract.py'
