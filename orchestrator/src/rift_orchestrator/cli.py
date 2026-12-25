@@ -79,7 +79,7 @@ def main() -> None:
                     test_evidence=args.test_evidence,
                 ).to_dict()
             )
-    except (KeyError, ValueError) as exc:
+    except (KeyError, ValueError, OSError) as exc:
         parser.error(str(exc))
 
 
