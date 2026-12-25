@@ -8,7 +8,8 @@ Cloudflare Worker rift-world-studio-api with dedicated D1 binding DB. The active
 ## Routes
 - GET /: serves the dashboard with restrictive security headers.
 - GET /api/health: non-sensitive service health.
-- GET and POST /api/tasks: Founder-authenticated task list and task creation.
+- GET /api/task-templates: Founder-authenticated versioned template catalog.
+- GET and POST /api/tasks: Founder-authenticated task list and task creation. POST accepts a `template_id` to create a catalog-defined work order; it snapshots the v1 envelope and rejects creation until template dependencies are approved as `done`.
 - POST /api/tasks/review: Founder-only approve/reject for tasks in review.
 - GET /api/audit: Founder-only recent task and global audit events.
 - GET /api/workers: Founder-only worker inventory.
@@ -29,7 +30,7 @@ Cloudflare Worker rift-world-studio-api with dedicated D1 binding DB. The active
 - Observability logs and traces are enabled.
 
 ## Validation
-Python contract tests execute the SQL migrations against SQLite and exercise atomic claim/reclaim and lease-owner completion semantics. GitHub Actions validates the API and dashboard contract. A passing CI run does not replace authenticated browser tests against the deployed Worker and D1.
+Python contract tests execute the SQL migrations against SQLite and exercise atomic claim/reclaim, lease-owner completion, task-envelope persistence and template dependency gates. GitHub Actions validates the API and dashboard contract. A passing CI run does not replace authenticated browser tests against the deployed Worker and D1.
 
 ## Deployment gate
 Use only the dedicated rift-world-studio D1 database and hostname. Never substitute or modify any Aro resource. No paid services, provider subscriptions, purchases, main-branch merge or production release are authorized by this configuration.
