@@ -1,6 +1,6 @@
 # RIFT WORLD Studio dashboard
 
-**Status:** live dashboard source integrated with the same-origin Worker API. Deployment and authenticated browser validation are separate release gates.
+**Status:** dashboard source integrated with the same-origin Worker API. The dedicated D1 schema is applied; Worker deployment and authenticated browser validation are separate release gates.
 
 ## Access
 - Private hostname: https://rift-studio.samjuniors.com
