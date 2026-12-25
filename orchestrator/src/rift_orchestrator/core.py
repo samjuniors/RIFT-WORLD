@@ -21,6 +21,16 @@ class Orchestrator:
         return self.store.add(task)
 
     def transition(self, task_id: str, status: str) -> Task:
+        # Dependencies are immutable once terminal, so snapshot them before the
+        # task's write lock is acquired. This avoids nested OS file-lock deadlocks.
+        dependency_statuses = {}
+        if status == "ready":
+            candidate = self.store.get(task_id)
+            dependency_statuses = {
+                dependency: self.store.get(dependency).status
+                for dependency in candidate.dependencies
+            }
+
         def apply(task: Task) -> Task:
             allowed = {
                 "proposed": {"ready", "cancelled"},
@@ -35,7 +45,7 @@ class Orchestrator:
                 raise ValueError(f"Invalid transition: {task.status} -> {status}")
             if status == "ready":
                 for dependency in task.dependencies:
-                    dependency_status = self.store.get(dependency).status
+                    dependency_status = dependency_statuses[dependency]
                     if dependency_status == "cancelled":
                         raise ValueError(
                             f"Dependency was cancelled; revise this task's dependencies: {dependency}"
