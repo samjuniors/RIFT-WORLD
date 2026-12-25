@@ -7,6 +7,7 @@ WORKER = (ROOT / "cloud/worker/src/index.ts").read_text(encoding="utf-8")
 MIGRATIONS = [
     ROOT / "cloud/worker/migrations/0001_initial.sql",
     ROOT / "cloud/worker/migrations/0002_global_audit.sql",
+    ROOT / "cloud/worker/migrations/0003_task_templates.sql",
 ]
 
 
@@ -25,7 +26,7 @@ class StudioApiContractTests(unittest.TestCase):
         self.db.close()
 
     def test_routes_and_auth_boundaries_exist(self):
-        for route in ("/", "/api/health", "/api/tasks", "/api/tasks/review", "/api/audit", "/api/workers", "/api/workers/enroll",
+        for route in ("/", "/api/health", "/api/task-templates", "/api/tasks", "/api/tasks/review", "/api/audit", "/api/workers", "/api/workers/enroll",
                       "/api/workers/revoke", "/api/workers/heartbeat",
                       "/api/workers/claim", "/api/workers/complete"):
             self.assertIn(route, WORKER)
@@ -87,6 +88,22 @@ class StudioApiContractTests(unittest.TestCase):
         self.assertIn("worker.enrolled", WORKER)
         self.assertIn("worker.revoked", WORKER)
         self.assertIn("CREATE TABLE IF NOT EXISTS audit_events", MIGRATIONS[1].read_text(encoding="utf-8"))
+
+    def test_task_template_metadata_migration_and_dependency_gate(self):
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(tasks)")}
+        self.assertTrue({"template_id", "protocol_version", "execution_zone", "task_envelope_json", "dependencies_json"}.issubset(columns))
+        self.assertIn("templateCatalog.templates", WORKER)
+        self.assertIn("Template dependency is not complete", WORKER)
+        self.assertIn("task_envelope_json", WORKER)
+        self.db.execute(
+            "INSERT INTO tasks(id,title,department,priority,status,template_id,protocol_version,execution_zone,task_envelope_json,dependencies_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("gdd-1", "GDD", "Game Design", "high", "done", "rift.vertical-slice.gdd", "rift.studio.task.v1", "cloud", '{"protocol_version":"rift.studio.task.v1"}', "[]", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"),
+        )
+        completed = self.db.execute(
+            "SELECT COUNT(*) FROM tasks WHERE template_id=? AND status='done'",
+            ("rift.vertical-slice.gdd",),
+        ).fetchone()[0]
+        self.assertEqual(1, completed)
 
     def test_no_aro_resource_reference(self):
         self.assertNotIn("aro-cloud-gateway", WORKER + "".join(p.read_text() for p in MIGRATIONS))
