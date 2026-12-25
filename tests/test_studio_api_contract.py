@@ -37,6 +37,7 @@ class StudioApiContractTests(unittest.TestCase):
         self.assertIn("UPDATE tasks SET status='in_progress'", WORKER)
         self.assertIn("RETURNING id,title,department", WORKER)
         self.assertIn("task_envelope_json,dependencies_json,attempts", WORKER)
+        self.assertIn("json_set(task_envelope_json", WORKER)
         self.assertIn("lease_expires_at<?", WORKER)
         self.assertIn("lease_owner=?", WORKER)
         self.db.execute(
