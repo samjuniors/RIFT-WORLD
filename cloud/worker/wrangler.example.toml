@@ -1,0 +1,14 @@
+# TEMPLATE ONLY. Not deployable until a dedicated RIFT D1 database is approved and created.
+# Never substitute, bind, or modify any Aro resource.
+name = "rift-world-studio-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-25"
+[[d1_databases]]
+binding = "DB"
+database_name = "rift-world-studio"
+database_id = "REPLACE_AFTER_APPROVED_RIFT_D1_CREATION"
+migrations_dir = "migrations"
+[vars]
+DASHBOARD_ORIGIN = "http://localhost:8788"
+TASK_LEASE_SECONDS = "180"
+# Configure STUDIO_ADMIN_TOKEN as a Worker secret; never commit it.
