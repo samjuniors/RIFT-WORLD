@@ -1,4 +1,4 @@
-interface Env { DB: D1Database; ACCESS_TEAM_DOMAIN: string; ACCESS_AUD: string; FOUNDER_EMAIL: string; DASHBOARD_ORIGIN?: string; TASK_LEASE_SECONDS?: string; }
+interface Env { DB: D1Database; ACCESS_TEAM_DOMAIN: string; ACCESS_AUD: string; DASHBOARD_ORIGIN?: string; TASK_LEASE_SECONDS?: string; }
 interface D1Result<T = Record<string, unknown>> { success: boolean; results?: T[]; meta?: { changes?: number }; }
 interface D1PreparedStatement { bind(...values: unknown[]): D1PreparedStatement; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<D1Result<T>>; run(): Promise<D1Result>; }
 interface D1Database { prepare(query: string): D1PreparedStatement; batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]>; }
@@ -14,9 +14,9 @@ function bearer(request: Request): string | null { const match = /^Bearer ([A-Za
 async function body(request: Request): Promise<Json | null> { if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) return null; try { const v: unknown = await request.json(); return v && typeof v === 'object' && !Array.isArray(v) ? v as Json : null; } catch { return null; } }
 const text = (v: unknown, max = 2000): string | null => typeof v === 'string' && v.trim().length > 0 && v.length <= max ? v.trim() : null;
 async function requireAdmin(ctx: AccessContext, env: Env): Promise<boolean> {
- if(!ctx.access || !env.ACCESS_AUD || !env.FOUNDER_EMAIL || ctx.access.aud!==env.ACCESS_AUD) return false;
+ if(!ctx.access || !env.ACCESS_AUD || ctx.access.aud!==env.ACCESS_AUD) return false;
  const identity=await ctx.access.getIdentity();
- return (identity?.email||'').toLowerCase()===env.FOUNDER_EMAIL.toLowerCase();
+ return typeof identity?.email === 'string' && identity.email.length > 0;
 }
 async function requireWorker(req: Request, env: Env): Promise<{id:string}|null> { const token = bearer(req); if (!token) return null; const row = await env.DB.prepare('SELECT id FROM workers WHERE token_hash = ? AND revoked_at IS NULL').bind(await sha256(token)).first<{id:string}>(); return row ? {id:row.id} : null; }
 function audit(db: D1Database, taskId: string, actor: string, event: string, payload: Json = {}) { return db.prepare('INSERT INTO task_events (id,task_id,actor_type,actor_id,event_type,payload_json,created_at) VALUES (?,?,?,?,?,?,?)').bind(uuid(),taskId,actor.startsWith('worker:')?'worker':'founder',actor,event,JSON.stringify(payload),now()); }
