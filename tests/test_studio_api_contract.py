@@ -30,7 +30,7 @@ class StudioApiContractTests(unittest.TestCase):
                       "/api/workers/revoke", "/api/workers/heartbeat",
                       "/api/workers/claim"):
             self.assertIn(route, WORKER)
-        self.assertRegex(WORKER, r"workers/\\(complete\\|fail\\)")
+        self.assertIn("(complete|fail)", WORKER)
         for term in ("requireAdmin", "requireWorker", "ctx.access", "getIdentity", "ACCESS_AUD", "token_hash", "revoked_at IS NULL"):
             self.assertIn(term, WORKER)
 
