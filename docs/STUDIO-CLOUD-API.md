@@ -1,6 +1,6 @@
 # RIFT WORLD Studio cloud API
 
-**Status:** same-origin UI/API source integrated. The dedicated RIFT D1 schema is applied and verified (four application tables). Worker deployment and authenticated browser validation are still pending.
+**Status:** same-origin UI/API source integrated. Migrations 0001–0002 created the four base application tables. Migration 0003 adds task-template/envelope metadata and must be applied during the next approved local Wrangler deployment; it has not been applied to the live D1 database yet. Worker deployment and authenticated browser validation are still pending.
 
 ## Runtime
 Cloudflare Worker rift-world-studio-api with dedicated D1 binding DB. The active Wrangler configuration is cloud/worker/wrangler.toml; the example file is retained as a template. The hostname is protected by the existing Founder-only Cloudflare Access application. Worker code independently checks the verified ctx.access audience and requires an authenticated identity. The attached Cloudflare Access policy is the single Founder-email allowlist; no personal login address is embedded in the repository.
@@ -30,7 +30,7 @@ Cloudflare Worker rift-world-studio-api with dedicated D1 binding DB. The active
 - Observability logs and traces are enabled.
 
 ## Validation
-Python contract tests execute the SQL migrations against SQLite and exercise atomic claim/reclaim, lease-owner completion, task-envelope persistence and template dependency gates. GitHub Actions validates the API and dashboard contract. A passing CI run does not replace authenticated browser tests against the deployed Worker and D1.
+Python contract tests execute the SQL migrations against SQLite and exercise atomic claim/reclaim, lease-owner completion, task-envelope persistence and template dependency gates. GitHub Actions validates the API and dashboard contract. The migration SQL was smoke-tested locally against SQLite. A passing CI run does not replace applying migration 0003, authenticated browser tests against the deployed Worker and D1, or real worker/provider execution.
 
 ## Deployment gate
 Use only the dedicated rift-world-studio D1 database and hostname. Never substitute or modify any Aro resource. No paid services, provider subscriptions, purchases, main-branch merge or production release are authorized by this configuration.
