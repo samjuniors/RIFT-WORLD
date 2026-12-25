@@ -7,12 +7,15 @@ on:
       - 'docs/STUDIO-ADAPTER-CONTRACT.md'
       - 'docs/STUDIO-PROVIDER-EXECUTION.md'
       - 'docs/STUDIO-WORKER-HANDSHAKE.md'
+      - 'docs/STUDIO-ASSET-HANDOFF.md'
+      - 'docs/STUDIO-UNREAL-INTEGRATION-CONTRACT.md'
       - 'tests/test_studio_agent_protocol.py'
       - 'tests/test_studio_adapter_contract.py'
       - 'docs/STUDIO-CLOUD-API.md'
       - 'tests/test_studio_api_contract.py'
       - 'tests/test_studio_provider_registry.py'
       - 'tests/test_studio_worker_handshake.py'
+      - 'tests/test_studio_production_contracts.py'
       - '.github/workflows/studio-api.yml'
 permissions:
   contents: read
