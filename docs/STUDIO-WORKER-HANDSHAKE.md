@@ -16,7 +16,7 @@ Unknown IDs, capabilities, zones, duplicate provider IDs, unsupported protocol v
 
 ## Capability-scoped claim
 
-A worker cannot claim tasks until it has completed a valid handshake. The claim query is constrained to task execution zones explicitly advertised by that worker. The lease owner and expiry checks remain in force. A worker without the Unreal or Android capability must not advertise those capabilities; the host adapter must independently verify the installed engine/device before making that claim.
+A worker cannot claim tasks until it has completed a valid handshake. The claim query is constrained to task execution zones explicitly advertised by that worker and to every capability listed in the task envelope's `required_capabilities`. The worker must possess all required capabilities; matching only the execution zone is insufficient. The lease owner and expiry checks remain in force. A worker without the Unreal or Android capability must not advertise those capabilities; the host adapter must independently verify the installed engine/device before making that claim.
 
 The manifest is a declaration, not proof that a tool is installed or healthy. A future health attestation must verify real provider/engine/device availability before enabling execution. Cloud-side claims do not prove a local Unreal or Android run.
 
