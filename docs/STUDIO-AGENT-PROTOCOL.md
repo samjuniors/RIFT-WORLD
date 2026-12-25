@@ -22,7 +22,7 @@ Cloud-only work may include research, design, task decomposition, documentation,
 
 `queued → in_progress → review → done`
 
-A worker may claim only a queued task or reclaim an expired lease. Claims are time-limited and tied to one worker ID. A heartbeat updates liveness but does not extend a task lease unless a future protocol version explicitly adds that behavior. Completion submits evidence and transitions to `review`; it never transitions directly to `done`. A failure releases the valid lease and returns the task to `queued`. Founder review is the only route from `review` to `done`, or back to `queued` after rejection.
+A worker may claim only a queued task or reclaim an expired lease. Claims are time-limited and tied to one worker ID. A heartbeat updates liveness but does not extend a task lease unless a future protocol version explicitly adds that behavior. Completion submits evidence and transitions to `review`; it never transitions directly to `done`. A failure releases the valid lease and returns the task to `queued`. Founder review (human review) is the only route from `review` to `done`, or back to `queued` after rejection.
 
 Blocked work must be reported with a reason and the missing prerequisite. Do not spin indefinitely or silently widen scope. Retry only transient failures; repeated deterministic failures must be parked for diagnosis.
 
