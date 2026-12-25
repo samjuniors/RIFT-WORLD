@@ -3,7 +3,7 @@
 **Status:** same-origin UI/API source integrated. Runtime deployment is pending the release gate.
 
 ## Runtime
-Cloudflare Worker rift-world-studio-api with dedicated D1 binding DB. The active Wrangler configuration is cloud/worker/wrangler.toml; the example file is retained as a template. The hostname is protected by the existing Founder-only Cloudflare Access application. Worker code independently checks ctx.access.aud and ctx.access.getIdentity().email.
+Cloudflare Worker rift-world-studio-api with dedicated D1 binding DB. The active Wrangler configuration is cloud/worker/wrangler.toml; the example file is retained as a template. The hostname is protected by the existing Founder-only Cloudflare Access application. Worker code independently checks the verified ctx.access audience and requires an authenticated identity. The attached Cloudflare Access policy is the single Founder-email allowlist; no personal login address is embedded in the repository.
 
 ## Routes
 - GET /: serves the dashboard with restrictive security headers.
