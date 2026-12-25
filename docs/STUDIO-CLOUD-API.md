@@ -1,6 +1,6 @@
 # RIFT WORLD Studio cloud API
 
-**Status:** same-origin UI/API source integrated. Runtime deployment is pending the release gate.
+**Status:** same-origin UI/API source integrated. The dedicated RIFT D1 schema is applied and verified (four application tables). Worker deployment and authenticated browser validation are still pending.
 
 ## Runtime
 Cloudflare Worker rift-world-studio-api with dedicated D1 binding DB. The active Wrangler configuration is cloud/worker/wrangler.toml; the example file is retained as a template. The hostname is protected by the existing Founder-only Cloudflare Access application. Worker code independently checks the verified ctx.access audience and requires an authenticated identity. The attached Cloudflare Access policy is the single Founder-email allowlist; no personal login address is embedded in the repository.
