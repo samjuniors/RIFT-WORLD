@@ -46,11 +46,15 @@ class StudioDashboardTests(unittest.TestCase):
         for element_id in ("newTask", "taskForm", "taskSearch", "taskFilter", "taskRows"):
             self.assertIn(element_id, self.parser.ids)
 
-    def test_demo_and_safety_state_is_explicit(self):
-        self.assertIn("Demo mode", self.source)
-        self.assertIn("no live agents", self.source)
-        self.assertIn("session", self.source.lower())
-        self.assertIn("blocked", self.source.lower())
+    def test_dashboard_uses_live_same_origin_api(self):
+        for endpoint in ("/api/health", "/api/tasks", "/api/tasks/review", "/api/workers", "/api/workers/enroll", "/api/workers/revoke", "/api/audit"):
+            self.assertIn(endpoint, self.source)
+        self.assertIn("credentials:\"same-origin\"", self.source)
+        self.assertIn("Live · private D1", self.source)
+        self.assertNotIn("Demo mode", self.source)
+        self.assertNotIn("let tasks=[", self.source)
+        self.assertIn("Founder gate", self.source)
+        self.assertIn("not paired", self.source.lower())
 
     def test_no_remote_script_dependencies(self):
         self.assertEqual([], self.parser.external_scripts)
