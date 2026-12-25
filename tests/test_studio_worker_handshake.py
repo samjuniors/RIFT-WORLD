@@ -26,6 +26,8 @@ class StudioWorkerHandshakeTests(unittest.TestCase):
         self.assertIn("Worker handshake required", WORKER)
         self.assertIn("execution_zones_json", WORKER)
         self.assertIn("json_each(?)", WORKER)
+        self.assertIn("json_each(t.task_envelope_json", WORKER)
+        self.assertIn("workerCapabilities", WORKER)
         self.assertIn("last_handshake_at", WORKER)
 
     def test_document_states_manifest_is_not_health_proof(self):
