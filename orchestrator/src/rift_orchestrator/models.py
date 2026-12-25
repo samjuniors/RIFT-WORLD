@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from typing import Any
@@ -16,6 +18,11 @@ APPROVAL_CATEGORIES = {"scope_change", "spending", "asset_purchase", "publishing
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _fingerprint(value: Any) -> str:
+    payload = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 @dataclass
@@ -38,6 +45,22 @@ class Task:
     approval_granted: bool = False
     approval_granted_by: str | None = None
     approval_granted_at: str | None = None
+    approval_scope_digest: str | None = None
+    reviewed_result_digest: str | None = None
+    version: int = 1
+
+    def approval_scope_fingerprint(self) -> str:
+        return _fingerprint({
+            "title": self.title, "role": self.role, "acceptance": self.acceptance,
+            "description": self.description, "dependencies": self.dependencies,
+            "approval_category": self.approval_category,
+        })
+
+    def result_fingerprint(self) -> str:
+        return _fingerprint({
+            "branch": self.branch, "summary": self.result_summary,
+            "changed_files": self.changed_files, "test_evidence": self.test_evidence,
+        })
 
     def validate(self) -> None:
         if not self.title.strip():
@@ -52,30 +75,42 @@ class Task:
             raise ValueError(f"Unknown approval category: {self.approval_category}")
         if not self.acceptance or any(not item.strip() for item in self.acceptance):
             raise ValueError("At least one non-empty acceptance criterion is required")
-        if self.approval_granted and not (self.approval_granted_by and self.approval_granted_at):
-            raise ValueError("Granted approvals require an actor and timestamp")
-        if not self.approval_granted and (
-            self.approval_granted_by is not None or self.approval_granted_at is not None
-        ):
+        if self.task_id in self.dependencies:
+            raise ValueError("A task cannot depend on itself")
+        if self.version < 1:
+            raise ValueError("Task version must be positive")
+        if self.approval_granted:
+            if not (self.approval_granted_by and self.approval_granted_by.strip()
+                    and self.approval_granted_at and self.approval_granted_at.strip()):
+                raise ValueError("Granted approvals require a non-empty actor and timestamp")
+            if self.approval_scope_digest != self.approval_scope_fingerprint():
+                raise ValueError("Approval does not match the task scope")
+        elif any(value is not None for value in (
+            self.approval_granted_by, self.approval_granted_at, self.approval_scope_digest
+        )):
             raise ValueError("Unapproved tasks cannot contain approval audit metadata")
         if self.status == "done":
             if self.approval_category is not None and not self.approval_granted:
                 raise ValueError("Completed gated tasks require recorded human approval")
-            if (
-                not self.result_summary
-                or not self.result_summary.strip()
-                or not any(item.strip() for item in self.test_evidence)
-            ):
+            if (not self.result_summary or not self.result_summary.strip()
+                    or not any(item.strip() for item in self.test_evidence)):
                 raise ValueError("Completed tasks require a result summary and non-empty test evidence")
+            if self.reviewed_result_digest != self.result_fingerprint():
+                raise ValueError("Completed tasks require review of the exact recorded result")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Task":
-        # Preserve compatibility with task files written before approval audit fields existed.
         legacy = dict(data)
+        legacy.setdefault("version", 1)
         if legacy.get("approval_granted"):
             legacy.setdefault("approval_granted_by", "legacy-record")
             legacy.setdefault("approval_granted_at", legacy.get("updated_at") or legacy.get("created_at") or now())
-        return cls(**legacy)
+        task = cls(**legacy)
+        if task.approval_granted and task.approval_scope_digest is None:
+            task.approval_scope_digest = task.approval_scope_fingerprint()
+        if task.status == "done" and task.reviewed_result_digest is None:
+            task.reviewed_result_digest = task.result_fingerprint()
+        return task
