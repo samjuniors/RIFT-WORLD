@@ -18,6 +18,8 @@ class StudioAdapterContractTests(unittest.TestCase):
         self.assertEqual(self.schema["properties"]["protocol_version"]["const"], "rift.studio.task.v1")
         self.assertFalse(self.schema["additionalProperties"])
         self.assertIn("prohibited_actions", self.schema["required"])
+        self.assertIn("required_capabilities", self.schema["properties"])
+        self.assertEqual(set(self.schema["properties"]["required_capabilities"]["items"]["enum"]), {"repo_read", "git_patch", "test_runner", "unreal_editor", "android_device", "asset_pipeline"})
 
     def test_schema_requires_explicit_human_review(self):
         verification = self.schema["properties"]["verification"]
