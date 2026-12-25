@@ -35,6 +35,8 @@ class StudioAgentProtocolContractTests(unittest.TestCase):
                 })
                 self.assertTrue(item["acceptance_criteria"])
                 self.assertTrue(item["evidence_required"])
+                self.assertTrue(item["required_capabilities"])
+                self.assertTrue(set(item["required_capabilities"]).issubset({"repo_read", "git_patch", "test_runner", "unreal_editor", "android_device", "asset_pipeline"}))
 
     def test_safety_policy_is_explicit_and_fail_closed(self):
         policy = self.data["policy"]
