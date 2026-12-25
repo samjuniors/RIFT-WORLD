@@ -36,6 +36,7 @@ class StudioApiContractTests(unittest.TestCase):
     def test_claim_sql_is_atomic_and_lease_owner_bound(self):
         self.assertIn("UPDATE tasks SET status='in_progress'", WORKER)
         self.assertIn("RETURNING id,title,department", WORKER)
+        self.assertIn("task_envelope_json,dependencies_json,attempts", WORKER)
         self.assertIn("lease_expires_at<?", WORKER)
         self.assertIn("lease_owner=?", WORKER)
         self.db.execute(
