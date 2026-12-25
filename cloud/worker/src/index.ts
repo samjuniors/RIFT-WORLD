@@ -29,7 +29,7 @@ async function accessKeys(domain: string): Promise<JsonWebKey[]> {
 }
 async function requireAdmin(req: Request, env: Env): Promise<boolean> {
  const domain=env.ACCESS_TEAM_DOMAIN||'';
- if(!/^[a-z0-9-]+\\.cloudflareaccess\\.com$/i.test(domain)||!env.ACCESS_AUD||!env.FOUNDER_EMAIL) return false;
+ if(!/^[a-z0-9-]+\.cloudflareaccess\.com$/i.test(domain)||!env.ACCESS_AUD||!env.FOUNDER_EMAIL) return false;
  const token=req.headers.get('cf-access-jwt-assertion');
  if(!token) return false;
  const parts=token.split('.');
