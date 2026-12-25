@@ -8,6 +8,9 @@ Cloudflare Worker with a dedicated D1 binding named DB. Wrangler configuration i
 ## Routes
 - GET /api/health: non-sensitive service health; reports execution is not configured.
 - GET and POST /api/tasks: Founder-authenticated task list and task creation.
+- POST /api/tasks/review: Founder-only approve/reject decision for a task in review; approval moves it to done, rejection returns it to queued with review notes.
+- GET /api/audit: Founder-only recent task and global audit events.
+- GET /api/workers: Founder-only worker inventory without credential hashes.
 - POST /api/workers/enroll: Founder-authenticated one-time worker token issuance; only SHA-256 token hash is stored.
 - POST /api/workers/revoke: Founder-authenticated credential revocation.
 - POST /api/workers/heartbeat: worker-authenticated heartbeat.
