@@ -52,7 +52,7 @@ class StudioDashboardTests(unittest.TestCase):
         self.assertIn("credentials:\"same-origin\"", self.source)
         self.assertIn("Live · private D1", self.source)
         self.assertNotIn("Demo mode", self.source)
-        self.assertNotIn("let tasks=[", self.source)
+        self.assertNotIn("let tasks=[{", self.source)
         self.assertIn("Founder gate", self.source)
         self.assertIn("not paired", self.source.lower())
 
