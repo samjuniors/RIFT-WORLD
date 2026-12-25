@@ -123,7 +123,7 @@ class StudioApiContractTests(unittest.TestCase):
              "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"),
         )
         self.db.execute(
-            "INSERT INTO tasks(id,title,department,priority,status,execution_zone,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
+            "INSERT INTO tasks(id,title,department,priority,status,execution_zone,task_envelope_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
             ("pc-task", "PC task", "Gameplay", "high", "queued", "pc_required", '{"required_capabilities":["unreal_editor","android_device"]}',
              "2026-01-01T00:01:00Z", "2026-01-01T00:01:00Z"),
         )
