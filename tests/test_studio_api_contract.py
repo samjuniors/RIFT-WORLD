@@ -154,10 +154,18 @@ class StudioApiContractTests(unittest.TestCase):
             ("cancel-1", "Cancel active task", "Gameplay", "normal", "in_progress", "worker-a",
              "2026-01-01T00:05:00Z", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"),
         )
-        self.db.execute(
+        stamp = "2026-01-01T00:01:00Z"
+        updated = self.db.execute(
             "UPDATE tasks SET status='cancelled',lease_owner=NULL,lease_expires_at=NULL,cancelled_at=?,cancellation_reason=?,updated_at=? WHERE id=? AND status IN ('queued','in_progress','blocked')",
-            ("2026-01-01T00:01:00Z", "Founder cancelled", "2026-01-01T00:01:00Z", "cancel-1"),
+            (stamp, "Founder cancelled", stamp, "cancel-1"),
         )
+        self.assertEqual(1, updated.rowcount)
+        self.db.execute(
+            "INSERT INTO task_events (id,task_id,actor_type,actor_id,event_type,payload_json,created_at) SELECT ?,?,'founder','founder','task.cancelled',?,? WHERE EXISTS (SELECT 1 FROM tasks WHERE id=? AND cancelled_at=?)",
+            ("event-cancel-1", "cancel-1", '{"reason":"Founder cancelled"}', stamp, "cancel-1", stamp),
+        )
+        events = self.db.execute("SELECT event_type FROM task_events WHERE task_id='cancel-1'").fetchall()
+        self.assertEqual([("task.cancelled",)], events)
         late = self.db.execute(
             "UPDATE tasks SET status='review' WHERE id=? AND status='in_progress' AND lease_owner=? AND lease_expires_at>?",
             ("cancel-1", "worker-a", "2026-01-01T00:02:00Z"),
