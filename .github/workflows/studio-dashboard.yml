@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "studio/**"
+      - "docs/STUDIO-DASHBOARD.md"
       - "tests/test_studio_dashboard.py"
       - ".github/workflows/studio-dashboard.yml"
 

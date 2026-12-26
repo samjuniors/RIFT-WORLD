@@ -3,7 +3,19 @@ on:
   pull_request:
     paths:
       - 'cloud/worker/**'
+      - 'docs/STUDIO-AGENT-PROTOCOL.md'
+      - 'docs/STUDIO-ADAPTER-CONTRACT.md'
+      - 'docs/STUDIO-PROVIDER-EXECUTION.md'
+      - 'docs/STUDIO-WORKER-HANDSHAKE.md'
+      - 'docs/STUDIO-ASSET-HANDOFF.md'
+      - 'docs/STUDIO-UNREAL-INTEGRATION-CONTRACT.md'
+      - 'tests/test_studio_agent_protocol.py'
+      - 'tests/test_studio_adapter_contract.py'
+      - 'docs/STUDIO-CLOUD-API.md'
       - 'tests/test_studio_api_contract.py'
+      - 'tests/test_studio_provider_registry.py'
+      - 'tests/test_studio_worker_handshake.py'
+      - 'tests/test_studio_production_contracts.py'
       - '.github/workflows/studio-api.yml'
 permissions:
   contents: read
@@ -12,8 +24,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Bundle Worker without deploying
+        working-directory: cloud/worker
+        run: npx --yes wrangler@4.102.0 deploy --dry-run --outdir .wrangler-build
+      - name: Confirm Worker bundle exists
+        working-directory: cloud/worker
+        run: test -n "$(find .wrangler-build -maxdepth 2 -type f -print -quit)"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Validate API and migration security contract
-        run: python -m unittest discover -s tests -p 'test_studio_api_contract.py' -v
+        run: python -m unittest discover -s tests -p 'test_studio_*.py' -v

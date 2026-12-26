@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "protocol_version": "rift.provider.adapter.v1",
+  "status": "catalog_only",
+  "dispatch_enabled": false,
+  "policy": {
+    "provider_credentials_stay_on_host": true,
+    "provider_output_is_untrusted": true,
+    "human_review_required": true,
+    "auto_merge": false,
+    "auto_release": false,
+    "paid_services_allowed": false,
+    "arbitrary_shell_payloads_allowed": false
+  },
+  "providers": [
+    {
+      "id": "claude_code",
+      "display_name": "Claude Code",
+      "integration_kind": "host_cli_adapter",
+      "execution_target": "paired_local_worker",
+      "connection_state": "awaiting_handshake",
+      "capabilities": ["repository_read", "bounded_code_changes", "test_execution", "git_evidence"],
+      "execution_zones": ["cloud", "cloud_then_pc", "pc_required"],
+      "dispatch_enabled": false
+    },
+    {
+      "id": "codex",
+      "display_name": "Codex",
+      "integration_kind": "host_cli_adapter",
+      "execution_target": "paired_local_worker",
+      "connection_state": "awaiting_handshake",
+      "capabilities": ["repository_read", "bounded_code_changes", "test_execution", "git_evidence"],
+      "execution_zones": ["cloud", "cloud_then_pc", "pc_required"],
+      "dispatch_enabled": false
+    },
+    {
+      "id": "antigravity",
+      "display_name": "Antigravity",
+      "integration_kind": "host_ide_bridge",
+      "execution_target": "paired_local_worker",
+      "connection_state": "awaiting_handshake",
+      "capabilities": ["repository_read", "bounded_code_changes", "test_execution", "git_evidence"],
+      "execution_zones": ["cloud", "cloud_then_pc", "pc_required"],
+      "dispatch_enabled": false
+    }
+  ]
+}

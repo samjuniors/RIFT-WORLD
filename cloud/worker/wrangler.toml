@@ -1,0 +1,26 @@
+name = "rift-world-studio-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-25"
+workers_dev = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rift-world-studio"
+database_id = "1b56bd91-db5d-4f40-8f1f-f2489edc13d6"
+migrations_dir = "migrations"
+
+[[routes]]
+pattern = "rift-studio.samjuniors.com"
+custom_domain = true
+
+[vars]
+DASHBOARD_ORIGIN = "https://rift-studio.samjuniors.com"
+TASK_LEASE_SECONDS = "180"
+ACCESS_AUD = "5a2113a70e814f961789b5d2864447a30d8d5067ab9b1fcecd2dfbef365fb72c"
+ACCESS_TEAM_DOMAIN = "https://broad-mode-ce47.cloudflareaccess.com"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
