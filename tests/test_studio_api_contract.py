@@ -1,5 +1,6 @@
 from pathlib import Path
 import sqlite3
+import json
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -173,6 +174,20 @@ class StudioApiContractTests(unittest.TestCase):
         self.assertEqual(0, late.rowcount)
         row = self.db.execute("SELECT status,lease_owner,lease_expires_at,cancellation_reason FROM tasks WHERE id='cancel-1'").fetchone()
         self.assertEqual(("cancelled", None, None, "Founder cancelled"), row)
+
+
+    def test_artifact_evidence_schema_requires_immutable_provenance_and_separate_gates(self):
+        schema_path = ROOT / "cloud/worker/schemas/artifact-evidence.v1.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        self.assertEqual("rift.studio.artifact-evidence.v1", schema["properties"]["schema_version"]["const"])
+        self.assertTrue({"artifact_id", "task_id", "task_attempt", "source_revision", "files",
+                         "provenance", "validation", "retention"}.issubset(schema["required"]))
+        self.assertEqual({"manifest", "integrity", "interchange", "unreal_import", "android_profile"},
+                         set(schema["properties"]["validation"]["properties"]))
+        self.assertEqual("true", str(schema["properties"]["retention"]["properties"]["deletion_requires_founder_approval"]["const"]).lower())
+        self.assertIn("commercial_use", schema["properties"]["provenance"]["required"])
+        self.assertIn("SHA-256", (ROOT / "docs/STUDIO-ARTIFACT-EVIDENCE.md").read_text(encoding="utf-8"))
+        self.assertIn("No object-store provisioning", (ROOT / "docs/STUDIO-ARTIFACT-EVIDENCE.md").read_text(encoding="utf-8"))
 
     def test_no_aro_resource_reference(self):
         self.assertNotIn("aro-cloud-gateway", WORKER + "".join(p.read_text() for p in MIGRATIONS))
