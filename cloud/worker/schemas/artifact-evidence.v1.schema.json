@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://samjuniors.com/schemas/rift.studio.artifact-evidence.v1.json",
+  "title": "RIFT WORLD Studio artifact evidence manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "artifact_id",
+    "task_id",
+    "task_attempt",
+    "created_at",
+    "producer",
+    "source_revision",
+    "files",
+    "provenance",
+    "validation",
+    "retention"
+  ],
+  "properties": {
+    "schema_version": { "const": "rift.studio.artifact-evidence.v1" },
+    "artifact_id": { "type": "string", "minLength": 8, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
+    "task_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "task_attempt": { "type": "integer", "minimum": 1 },
+    "created_at": { "type": "string", "format": "date-time" },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider_id", "worker_id", "adapter_version"],
+      "properties": {
+        "provider_id": { "type": "string", "enum": ["claude_code", "codex", "antigravity", "human", "pipeline"] },
+        "worker_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "adapter_version": { "type": "string", "minLength": 1, "maxLength": 64 }
+      }
+    },
+    "source_revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "branch", "commit"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "branch": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40,64}$" },
+        "pull_request": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "size_bytes", "sha256", "media_type"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "size_bytes": { "type": "integer", "minimum": 0 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "media_type": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "role": { "type": "string", "maxLength": 80 }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_type", "license_status", "commercial_use"],
+      "properties": {
+        "source_type": { "type": "string", "enum": ["generated", "original", "licensed", "user_supplied", "unknown"] },
+        "source_uri": { "type": "string", "maxLength": 2048 },
+        "license_id": { "type": "string", "maxLength": 256 },
+        "license_status": { "type": "string", "enum": ["verified", "pending", "unknown", "restricted"] },
+        "commercial_use": { "type": "string", "enum": ["allowed", "prohibited", "unverified"] },
+        "attribution": { "type": "string", "maxLength": 2000 }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manifest", "integrity", "interchange", "unreal_import", "android_profile"],
+      "properties": {
+        "manifest": { "$ref": "#/$defs/check" },
+        "integrity": { "$ref": "#/$defs/check" },
+        "interchange": { "$ref": "#/$defs/check" },
+        "unreal_import": { "$ref": "#/$defs/check" },
+        "android_profile": { "$ref": "#/$defs/check" }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "uri", "immutable"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["git", "github_artifact", "approved_object_store", "not_stored"] },
+        "uri": { "type": "string", "maxLength": 2048 },
+        "immutable": { "type": "boolean" },
+        "expires_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policy_id", "hold", "deletion_requires_founder_approval"],
+      "properties": {
+        "policy_id": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "hold": { "type": "boolean" },
+        "deletion_requires_founder_approval": { "const": true },
+        "expires_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "limitations": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 1000 } }
+  },
+  "$defs": {
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "evidence"],
+      "properties": {
+        "status": { "type": "string", "enum": ["passed", "failed", "not_run", "blocked"] },
+        "evidence": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 2048 } },
+        "checked_at": { "type": "string", "format": "date-time" },
+        "notes": { "type": "string", "maxLength": 2000 }
+      }
+    }
+  }
+}
