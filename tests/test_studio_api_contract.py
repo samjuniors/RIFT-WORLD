@@ -9,6 +9,7 @@ MIGRATIONS = [
     ROOT / "cloud/worker/migrations/0002_global_audit.sql",
     ROOT / "cloud/worker/migrations/0003_task_templates.sql",
     ROOT / "cloud/worker/migrations/0004_worker_handshake.sql",
+    ROOT / "cloud/worker/migrations/0005_task_cancellation.sql",
 ]
 
 
@@ -28,7 +29,7 @@ class StudioApiContractTests(unittest.TestCase):
 
     def test_routes_and_auth_boundaries_exist(self):
         for route in ("/", "/api/health", "/api/task-templates", "/api/tasks", "/api/tasks/review", "/api/audit", "/api/workers", "/api/workers/enroll",
-                      "/api/workers/revoke", "/api/workers/heartbeat",
+                      "/api/workers/revoke", "/api/tasks/cancel", "/api/workers/heartbeat",
                       "/api/workers/claim", "/api/workers/handshake"):
             self.assertIn(route, WORKER)
         self.assertIn("(complete|fail)", WORKER)
@@ -92,6 +93,8 @@ class StudioApiContractTests(unittest.TestCase):
         self.assertIn("task.rejected", WORKER)
         self.assertIn("result_evidence,review_notes", WORKER)
         self.assertIn("DASHBOARD_HTML", WORKER)
+        self.assertIn("MAX_REQUEST_BYTES", WORKER)
+        self.assertIn("getReader()", WORKER)
         self.assertIn("review_notes TEXT", MIGRATIONS[0].read_text(encoding="utf-8"))
         self.assertIn("worker.enrolled", WORKER)
         self.assertIn("worker.revoked", WORKER)
@@ -140,6 +143,28 @@ class StudioApiContractTests(unittest.TestCase):
         self.assertIsNone(self.db.execute(claim, ('["pc_required"]', '["repo_read"]')).fetchone())
         pc = self.db.execute(claim, ('["pc_required"]', '["repo_read","unreal_editor","android_device"]')).fetchone()
         self.assertEqual(("pc-task", "pc_required"), pc)
+
+
+    def test_task_cancellation_is_audited_and_invalidates_active_lease(self):
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(tasks)")}
+        self.assertTrue({"cancelled_at", "cancellation_reason"}.issubset(columns))
+        self.assertIn("task.cancelled", WORKER)
+        self.db.execute(
+            "INSERT INTO tasks(id,title,department,priority,status,lease_owner,lease_expires_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
+            ("cancel-1", "Cancel active task", "Gameplay", "normal", "in_progress", "worker-a",
+             "2026-01-01T00:05:00Z", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"),
+        )
+        self.db.execute(
+            "UPDATE tasks SET status='cancelled',lease_owner=NULL,lease_expires_at=NULL,cancelled_at=?,cancellation_reason=?,updated_at=? WHERE id=? AND status IN ('queued','in_progress','blocked')",
+            ("2026-01-01T00:01:00Z", "Founder cancelled", "2026-01-01T00:01:00Z", "cancel-1"),
+        )
+        late = self.db.execute(
+            "UPDATE tasks SET status='review' WHERE id=? AND status='in_progress' AND lease_owner=? AND lease_expires_at>?",
+            ("cancel-1", "worker-a", "2026-01-01T00:02:00Z"),
+        )
+        self.assertEqual(0, late.rowcount)
+        row = self.db.execute("SELECT status,lease_owner,lease_expires_at,cancellation_reason FROM tasks WHERE id='cancel-1'").fetchone()
+        self.assertEqual(("cancelled", None, None, "Founder cancelled"), row)
 
     def test_no_aro_resource_reference(self):
         self.assertNotIn("aro-cloud-gateway", WORKER + "".join(p.read_text() for p in MIGRATIONS))
