@@ -47,7 +47,7 @@ class StudioDashboardTests(unittest.TestCase):
             self.assertIn(element_id, self.parser.ids)
 
     def test_dashboard_uses_live_same_origin_api(self):
-        for endpoint in ("/api/health", "/api/tasks", "/api/tasks/review", "/api/workers", "/api/workers/enroll", "/api/workers/revoke", "/api/audit"):
+        for endpoint in ("/api/health", "/api/tasks", "/api/tasks/review", "/api/tasks/cancel", "/api/workers", "/api/workers/enroll", "/api/workers/revoke", "/api/audit"):
             self.assertIn(endpoint, self.source)
         self.assertIn("credentials:\"same-origin\"", self.source)
         self.assertIn("Live · private D1", self.source)
@@ -60,6 +60,13 @@ class StudioDashboardTests(unittest.TestCase):
         self.assertIn('id="taskTemplate"', self.source)
         self.assertIn("/api/task-templates", self.source)
         self.assertIn('template_id:d.get("template_id")||null', self.source)
+
+
+    def test_task_cancellation_is_available_for_active_tasks(self):
+        self.assertIn('data-cancel=', self.source)
+        self.assertIn('/api/tasks/cancel', self.source)
+        self.assertIn('<option value="cancelled">Cancelled</option>', self.source)
+        self.assertIn('["queued","in_progress","blocked"].includes(t.status)', self.source)
 
     def test_no_remote_script_dependencies(self):
         self.assertEqual([], self.parser.external_scripts)
