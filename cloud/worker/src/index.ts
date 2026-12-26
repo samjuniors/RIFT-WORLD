@@ -13,7 +13,26 @@ const uuid = () => crypto.randomUUID();
 const encoder = new TextEncoder();
 async function sha256(value: string): Promise<string> { const digest = await crypto.subtle.digest('SHA-256', encoder.encode(value)); return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2,'0')).join(''); }
 function bearer(request: Request): string | null { const match = /^Bearer ([A-Za-z0-9._~-]{24,256})$/.exec(request.headers.get('authorization') || ''); return match?.[1] ?? null; }
-async function body(request: Request): Promise<Json | null> { if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) return null; try { const v: unknown = await request.json(); return v && typeof v === 'object' && !Array.isArray(v) ? v as Json : null; } catch { return null; } }
+const MAX_REQUEST_BYTES = 32 * 1024;
+async function body(request: Request): Promise<Json | null> {
+ const contentType=request.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase();
+ if(contentType!=='application/json') return null;
+ const declared=Number(request.headers.get('content-length'));
+ if(Number.isFinite(declared)&&declared>MAX_REQUEST_BYTES) return null;
+ if(!request.body) return null;
+ const reader=request.body.getReader(), chunks:Uint8Array[]=[]; let total=0;
+ try {
+  while(true){
+   const {done,value}=await reader.read(); if(done)break;
+   total+=value.byteLength;
+   if(total>MAX_REQUEST_BYTES){await reader.cancel();return null;}
+   chunks.push(value);
+  }
+ } catch { return null; }
+ const bytes=new Uint8Array(total); let offset=0;
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+ try { const v:unknown=JSON.parse(new TextDecoder().decode(bytes)); return v&&typeof v==='object'&&!Array.isArray(v)?v as Json:null; } catch { return null; }
+}
 const text = (v: unknown, max = 2000): string | null => typeof v === 'string' && v.trim().length > 0 && v.length <= max ? v.trim() : null;
 const allowedArray = (value: unknown, allowed: Set<string>, min: number, max: number): string[] | null => { if(!Array.isArray(value)||value.length<min||value.length>max||!value.every(v=>typeof v==='string'&&allowed.has(v))||new Set(value).size!==value.length)return null; return value as string[]; };
 async function requireAdmin(ctx: AccessContext, env: Env): Promise<boolean> {
@@ -34,6 +53,16 @@ async function handle(req: Request, env: Env, ctx: AccessContext): Promise<Respo
  if (path === '/api/audit' && req.method === 'GET') { if(!await requireAdmin(ctx,env)) return error('Unauthorized',401); const r=await env.DB.prepare("SELECT id,task_id,actor_type,actor_id,event_type,payload_json,created_at FROM task_events UNION ALL SELECT id,NULL AS task_id,actor_type,actor_id,event_type,payload_json,created_at FROM audit_events ORDER BY created_at DESC LIMIT 100").all(); return json({events:r.results??[]}); }
  if (path === '/api/workers' && req.method === 'GET') { if(!await requireAdmin(ctx,env)) return error('Unauthorized',401); const r=await env.DB.prepare('SELECT id,name,platform,created_at,last_seen_at,revoked_at,worker_protocol_version,provider_ids_json,execution_zones_json,capabilities_json,last_handshake_at FROM workers ORDER BY created_at DESC LIMIT 100').all(); return json({workers:r.results??[]}); }
  if (path === '/api/tasks/review' && req.method === 'POST') { if(!await requireAdmin(ctx,env)) return error('Unauthorized',401); const input=await body(req), taskId=text(input?.task_id,64), decision=text(input?.decision,16), notes=typeof input?.notes==='string'?input.notes.slice(0,4000):''; if(!taskId||!['approve','reject'].includes(decision??'')) return error('task_id and approve/reject decision required',400); const status=decision==='approve'?'done':'queued', ts=now(); const r=await env.DB.prepare("UPDATE tasks SET status=?,review_notes=?,updated_at=? WHERE id=? AND status='review'").bind(status,notes,ts,taskId).run(); if((r.meta?.changes??0)!==1) return error('Task is not awaiting review',409); await audit(env.DB,taskId,'founder',decision==='approve'?'task.approved':'task.rejected',{notes}).run(); return json({task_id:taskId,status}); }
+ if (path === '/api/tasks/cancel' && req.method === 'POST') {
+  if(!await requireAdmin(ctx,env)) return error('Unauthorized',401);
+  const input=await body(req), taskId=text(input?.task_id,64), reason=typeof input?.reason==='string'?input.reason.trim().slice(0,1000):'';
+  if(!taskId)return error('task_id required',400);
+  const ts=now();
+  const updated=await env.DB.prepare("UPDATE tasks SET status='cancelled',lease_owner=NULL,lease_expires_at=NULL,cancelled_at=?,cancellation_reason=?,updated_at=? WHERE id=? AND status IN ('queued','in_progress','blocked')").bind(ts,reason,ts,taskId).run();
+  if((updated.meta?.changes??0)!==1)return error('Task is not cancellable in its current state',409);
+  await env.DB.batch([audit(env.DB,taskId,'founder','task.cancelled',{reason})]);
+  return json({task_id:taskId,status:'cancelled',cancelled_at:ts});
+ }
  if (path === '/api/tasks' && req.method === 'GET') { if (!await requireAdmin(ctx,env)) return error('Unauthorized',401); const r=await env.DB.prepare('SELECT id,title,department,priority,status,acceptance_criteria,result_evidence,review_notes,template_id,protocol_version,execution_zone,task_envelope_json,dependencies_json,created_at,updated_at,lease_owner,lease_expires_at FROM tasks ORDER BY created_at DESC LIMIT 100').all(); return json({tasks:r.results ?? []}); }
  if (path === '/api/tasks' && req.method === 'POST') {
   if (!await requireAdmin(ctx,env)) return error('Unauthorized',401);
