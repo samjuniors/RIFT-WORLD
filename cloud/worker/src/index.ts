@@ -58,9 +58,10 @@ async function handle(req: Request, env: Env, ctx: AccessContext): Promise<Respo
   const input=await body(req), taskId=text(input?.task_id,64), reason=typeof input?.reason==='string'?input.reason.trim().slice(0,1000):'';
   if(!taskId)return error('task_id required',400);
   const ts=now();
-  const updated=await env.DB.prepare("UPDATE tasks SET status='cancelled',lease_owner=NULL,lease_expires_at=NULL,cancelled_at=?,cancellation_reason=?,updated_at=? WHERE id=? AND status IN ('queued','in_progress','blocked')").bind(ts,reason,ts,taskId).run();
-  if((updated.meta?.changes??0)!==1)return error('Task is not cancellable in its current state',409);
-  await env.DB.batch([audit(env.DB,taskId,'founder','task.cancelled',{reason})]);
+  const update=env.DB.prepare("UPDATE tasks SET status='cancelled',lease_owner=NULL,lease_expires_at=NULL,cancelled_at=?,cancellation_reason=?,updated_at=? WHERE id=? AND status IN ('queued','in_progress','blocked')").bind(ts,reason,ts,taskId);
+  const event=env.DB.prepare("INSERT INTO task_events (id,task_id,actor_type,actor_id,event_type,payload_json,created_at) SELECT ?,?,'founder','founder','task.cancelled',?,? WHERE EXISTS (SELECT 1 FROM tasks WHERE id=? AND cancelled_at=?)").bind(uuid(),taskId,JSON.stringify({reason}),ts,taskId,ts);
+  const results=await env.DB.batch([update,event]);
+  if((results[0]?.meta?.changes??0)!==1)return error('Task is not cancellable in its current state',409);
   return json({task_id:taskId,status:'cancelled',cancelled_at:ts});
  }
  if (path === '/api/tasks' && req.method === 'GET') { if (!await requireAdmin(ctx,env)) return error('Unauthorized',401); const r=await env.DB.prepare('SELECT id,title,department,priority,status,acceptance_criteria,result_evidence,review_notes,template_id,protocol_version,execution_zone,task_envelope_json,dependencies_json,created_at,updated_at,lease_owner,lease_expires_at FROM tasks ORDER BY created_at DESC LIMIT 100').all(); return json({tasks:r.results ?? []}); }
