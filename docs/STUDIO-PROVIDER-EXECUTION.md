@@ -1,6 +1,6 @@
 # RIFT WORLD Studio provider execution bridge v1
 
-**Status:** provider catalog and host-bridge design; dispatch is disabled. This document does not claim that Claude Code, Codex or Antigravity is connected to the Worker.
+**Status:** provider catalog and host-bridge design; local heartbeat-only bootstrap implemented; dispatch is disabled. Claude Code and Codex are installed and authenticated on the current Windows PC, but neither is connected to Worker task dispatch. Antigravity is not verified.
 
 ## Architecture
 
