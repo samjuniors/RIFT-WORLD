@@ -98,12 +98,13 @@ export async function heartbeat(workerId, credentials) {
   return result;
 }
 
-function readCredentialLine() {
+export function readCredentialLine(input = process.stdin) {
   return new Promise((resolve, reject) => {
-    const rl = createInterface({ input: process.stdin, terminal: false });
-    rl.once("line", (line) => { rl.close(); resolve(line); });
+    const rl = createInterface({ input, terminal: false });
+    let receivedLine = false;
+    rl.once("line", (line) => { receivedLine = true; resolve(line); rl.close(); });
     rl.once("error", reject);
-    rl.once("close", () => reject(new Error("No credential received on stdin.")));
+    rl.once("close", () => { if (!receivedLine) reject(new Error("No credential received on stdin.")); });
   });
 }
 

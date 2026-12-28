@@ -1,12 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, publicEncrypt, constants } from "node:crypto";
-import { manifest, parseCredentials, authHeaders, decryptAccessCredentials } from "./worker.mjs";
+import { Readable } from "node:stream";
+import { manifest, parseCredentials, authHeaders, decryptAccessCredentials, readCredentialLine } from "./worker.mjs";
 
 const valid = JSON.stringify({
   worker_token: "a".repeat(64),
   access_client_id: "access-id-123456789",
   access_client_secret: "access-secret-123456789",
+});
+
+test("credential reader resolves one line even when stdin closes immediately after it", async () => {
+  const token = "a".repeat(64);
+  const input = Readable.from([`${token}\n`]);
+  assert.equal(await readCredentialLine(input), token);
+});
+
+test("credential reader rejects stdin that closes before any line arrives", async () => {
+  await assert.rejects(readCredentialLine(Readable.from([])), /No credential received on stdin/);
 });
 
 test("manifest advertises only verified provider and host capabilities", () => {
