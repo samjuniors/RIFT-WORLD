@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { manifest, parseCredentials, authHeaders } from "./worker.mjs";
+import { generateKeyPairSync, publicEncrypt, constants } from "node:crypto";
+import { manifest, parseCredentials, authHeaders, decryptAccessCredentials } from "./worker.mjs";
 
 const valid = JSON.stringify({
-  worker_token: "worker-token-123456789",
+  worker_token: "a".repeat(64),
   access_client_id: "access-id-123456789",
   access_client_secret: "access-secret-123456789",
 });
@@ -17,7 +18,7 @@ test("manifest advertises only verified provider and host capabilities", () => {
 
 test("credential parser accepts a complete in-memory bundle", () => {
   const credentials = parseCredentials(valid);
-  assert.equal(credentials.workerToken, "worker-token-123456789");
+  assert.equal(credentials.workerToken, "a".repeat(64));
   assert.equal(credentials.accessClientId, "access-id-123456789");
   assert.equal(credentials.accessClientSecret, "access-secret-123456789");
 });
@@ -30,8 +31,35 @@ test("credential parser rejects missing or malformed fields", () => {
 
 test("auth headers keep worker and Access credentials in separate headers", () => {
   const headers = authHeaders(parseCredentials(valid));
-  assert.equal(headers.authorization, "Bearer worker-token-123456789");
+  assert.equal(headers.authorization, `Bearer ${"a".repeat(64)}`);
   assert.equal(headers["cf-access-client-id"], "access-id-123456789");
   assert.equal(headers["cf-access-client-secret"], "access-secret-123456789");
   assert.equal(headers["content-type"], "application/json");
+});
+
+test("encrypted Access credentials decrypt only with the matching private key", () => {
+  const keys = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const clear = JSON.stringify({
+    access_client_id: "access-id-123456789",
+    access_client_secret: "access-secret-123456789",
+  });
+  const cipher = publicEncrypt({
+    key: keys.publicKey,
+    padding: constants.RSA_PKCS1_OAEP_PADDING,
+    oaepHash: "sha256",
+  }, Buffer.from(clear));
+  const envelope = JSON.stringify({
+    algorithm: "RSA-OAEP-3072-SHA256",
+    encrypted_credentials: cipher.toString("base64"),
+  });
+  assert.deepEqual(
+    decryptAccessCredentials(envelope, keys.privateKey),
+    { accessClientId: "access-id-123456789", accessClientSecret: "access-secret-123456789" }
+  );
+  assert.throws(() => decryptAccessCredentials(envelope, generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey));
+});
+
+test("encrypted credential parser rejects wrong algorithm and oversized input", () => {
+  assert.throws(() => decryptAccessCredentials(JSON.stringify({algorithm:"none",encrypted_credentials:"abc"}), "unused"), /Invalid encrypted/);
+  assert.throws(() => decryptAccessCredentials(JSON.stringify({algorithm:"RSA-OAEP-3072-SHA256",encrypted_credentials:"x".repeat(4097)}), "unused"), /Invalid encrypted/);
 });

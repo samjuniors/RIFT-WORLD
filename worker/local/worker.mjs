@@ -1,5 +1,7 @@
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
+import { readFile } from "node:fs/promises";
+import { privateDecrypt, constants } from "node:crypto";
 
 export const API_ORIGIN = "https://rift-studio.samjuniors.com";
 export const HEARTBEAT_INTERVAL_MS = 60_000;
@@ -26,6 +28,30 @@ export function parseCredentials(value) {
     workerToken: parsed.worker_token.trim(),
     accessClientId: parsed.access_client_id.trim(),
     accessClientSecret: parsed.access_client_secret.trim(),
+  };
+}
+
+export function decryptAccessCredentials(envelopeText, privateKeyPem) {
+  const envelope = JSON.parse(envelopeText);
+  if (envelope.algorithm !== "RSA-OAEP-3072-SHA256" ||
+      typeof envelope.encrypted_credentials !== "string" ||
+      envelope.encrypted_credentials.length > 4096) {
+    throw new Error("Invalid encrypted Access credential envelope.");
+  }
+  const clear = privateDecrypt({
+    key: privateKeyPem,
+    padding: constants.RSA_PKCS1_OAEP_PADDING,
+    oaepHash: "sha256",
+  }, Buffer.from(envelope.encrypted_credentials, "base64")).toString("utf8");
+  const parsed = JSON.parse(clear);
+  if (typeof parsed.access_client_id !== "string" ||
+      typeof parsed.access_client_secret !== "string" ||
+      parsed.access_client_id.length < 8 || parsed.access_client_secret.length < 8) {
+    throw new Error("Decrypted Access credentials are incomplete.");
+  }
+  return {
+    accessClientId: parsed.access_client_id,
+    accessClientSecret: parsed.access_client_secret,
   };
 }
 
@@ -77,21 +103,35 @@ function readCredentialLine() {
     const rl = createInterface({ input: process.stdin, terminal: false });
     rl.once("line", (line) => { rl.close(); resolve(line); });
     rl.once("error", reject);
-    rl.once("close", () => reject(new Error("No credential bundle received on stdin.")));
+    rl.once("close", () => reject(new Error("No credential received on stdin.")));
   });
 }
 
 async function main() {
   const workerIndex = process.argv.indexOf("--worker-id");
   const workerId = workerIndex >= 0 ? process.argv[workerIndex + 1] : "";
+  const envelopeIndex = process.argv.indexOf("--access-envelope");
+  const envelopePath = envelopeIndex >= 0 ? process.argv[envelopeIndex + 1] : "";
   if (!workerId || !/^[a-f0-9-]{16,64}$/i.test(workerId)) {
-    throw new Error("Usage: node worker/local/worker.mjs --worker-id <worker-id>");
+    throw new Error("Usage: node worker/local/worker.mjs --worker-id <worker-id> --access-envelope <encrypted-file>");
   }
+  if (!envelopePath) throw new Error("An encrypted Access credential file is required.");
 
-  process.stderr.write("RIFT Studio local worker v1. Credentials are read once from stdin and are never written to disk.\n");
-  const line = await readCredentialLine();
-  if (line.length > 4096) throw new Error("Credential bundle exceeds the 4 KiB input limit.");
-  const credentials = parseCredentials(line);
+  const localAppData = process.env.LOCALAPPDATA;
+  if (!localAppData) throw new Error("LOCALAPPDATA is not available on this Windows host.");
+  const privateKeyPath = new URL(`file:///${localAppData.replace(/\\\\/g, "/")}/RiftStudioWorker/worker-auth-private.pem`);
+  const [envelopeText, privateKeyPem] = await Promise.all([
+    readFile(envelopePath, "utf8"),
+    readFile(privateKeyPath, "utf8"),
+  ]);
+  const access = decryptAccessCredentials(envelopeText, privateKeyPem);
+
+  process.stderr.write("RIFT Studio local worker v1. Enter the one-time worker enrollment token; it is read from stdin and never written to disk.\n");
+  const workerToken = await readCredentialLine();
+  if (!/^[a-f0-9]{64}$/i.test(workerToken.trim())) {
+    throw new Error("Worker enrollment token format is invalid.");
+  }
+  const credentials = { workerToken: workerToken.trim(), ...access };
 
   const connected = await handshake(workerId, credentials);
   process.stdout.write(`Handshake verified for worker ${connected.worker_id}.\n`);
